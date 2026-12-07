@@ -1,14 +1,14 @@
+import json
+import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import date, datetime
-import json
 from pathlib import Path
-import sqlite3
 
 from pydantic import BaseModel
 
 from .ai_store import SCHEMA_V2
-from .domain import Metrics, POLICY, REGIONS, Policy, Status, Week, utc_now
+from .domain import POLICY, REGIONS, Metrics, Policy, Status, Week, utc_now
 from .weather import Evidence, Snapshot
 
 

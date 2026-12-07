@@ -1,31 +1,37 @@
+import hmac
+import re
+import sqlite3
 from collections.abc import Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import date, datetime
-import hmac
 from os import getenv
 from pathlib import Path
-import re
-import sqlite3
 from typing import Annotated
 from uuid import uuid4
 
 import httpx
-from fastapi import Depends, FastAPI, Path as ApiPath, Query, Request
+from fastapi import Depends, FastAPI, Query, Request
+from fastapi import Path as ApiPath
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, ConfigDict, field_validator
 
 from .ai_agent import ExplanationAgent
-from .ai_models import DEFAULT_MODEL, ExplainRequest, Explanation, ExplanationPage, Language
+from .ai_models import (
+    DEFAULT_MODEL,
+    ExplainRequest,
+    Explanation,
+    ExplanationPage,
+    Language,
+)
 from .artifacts import ArtifactResolver
 from .chain import RPC_URL, TESTNET_PASSPHRASE, ChainIndicator, ChainReader, ChainStatus
 from .domain import REGIONS, Problem, Region, Week, evaluate, utc_now
 from .gemini import Gemini
 from .storage import Decision, DecisionPage, Store
 from .weather import collect
-
 
 ROOT = Path(__file__).resolve().parents[2]
 

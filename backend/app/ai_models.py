@@ -5,7 +5,6 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .domain import Metrics, Policy, Risk, Status
 
-
 Language = Literal["pt-BR", "en"]
 Completeness = Literal["complete", "pending", "blocked"]
 Factor = Literal["rainfall", "dry_spell", "temperature", "coverage"]

@@ -3,7 +3,6 @@ from decimal import Decimal
 from .ai_models import ExplanationContext, ExplanationPlan, Language
 from .weather import canonical_decimal
 
-
 LABELS = {
     "Eligible": ("Elegível no programa demonstrativo", "Eligible in the demo program"),
     "Ineligible": ("Não elegível no programa demonstrativo", "Ineligible in the demo program"),
@@ -116,6 +115,6 @@ def render(context: ExplanationContext, language: Language, plan: ExplanationPla
         summary = (f"{evidence_sentence} {decision_sentence}" if plan and plan.summary_focus == "evidence"
                    else f"{decision_sentence} {evidence_sentence}")
         factors = [facts[factor] for factor in (plan.risk_factors if plan else tuple(facts))]
-        steps = plan.recommended_next_steps if plan else ["view_evidence", "review_policy"]
+        steps = list(plan.recommended_next_steps) if plan else ["view_evidence", "review_policy"]
     return {"headline": headline, "summary": summary, "risk_factors": factors, "policy_explanation": explanation,
             "limitations": limitations, "recommended_next_steps": [NEXT_STEPS[step][index] for step in steps]}

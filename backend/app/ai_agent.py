@@ -3,15 +3,21 @@ from time import perf_counter_ns
 
 from pydantic import ValidationError
 
-from .ai_models import (Completeness, EvidenceReference, Explanation, ExplanationContext, ExplanationPlan,
-                        Language, PROMPT_VERSION)
+from .ai_models import (
+    PROMPT_VERSION,
+    Completeness,
+    EvidenceReference,
+    Explanation,
+    ExplanationContext,
+    ExplanationPlan,
+    Language,
+)
 from .ai_render import MISSING, render
 from .ai_store import ExplanationStore
 from .domain import REGIONS, Problem, utc_now
 from .gemini import Gemini, GeminiFailure
 from .storage import Decision, Store
 from .transport import decode_json
-
 
 REASONS = frozenset(MISSING) | {
     "complete_utc_week", "risk_low", "risk_moderate", "risk_high", "risk_severe", "threshold_met", "threshold_not_met",
