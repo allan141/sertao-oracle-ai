@@ -25,3 +25,10 @@
 - The constructor requires admin authorization. Only the administrator can rotate the operator addresses or replace WASM. Each operator can write only its own record type. Choose the administrator carefully because v1 has no rotation path.
 - An immutable benefit entry doubles as the duplicate guard for one opaque beneficiary and canonical period in the program. Region, policy and amount changes leave that key intact. The backend must preserve stable identifiers and exact program windows, and resolve TTL restoration and RPC failures before treating a record as absent.
 - The public ABI accepts numeric regional IDs and opaque 32-byte references. Use synthetic beneficiaries and keep mappings, personal data and precise farm locations out of transactions, event payloads and test evidence.
+
+## Controls implemented in the local backend
+
+- Bind the API to loopback. Analysis is disabled until a local API token is configured. The server checks it via `X-Local-Token` and keeps it out of responses and the SQLite audit trail.
+- Weather requests use fixed provider and model settings and server-defined public municipality coordinates. Stellar uses a fixed Testnet RPC URL and verifies the returned passphrase. Request fields cannot choose upstream URLs. Both clients limit response size and use timeouts, and reject redirects.
+- The Stellar adapter exposes only ledger reads and unsigned simulations. It rejects unexpected authorization, write footprints, restore requirements and malformed results. A stale or invalid artifact stops the current lookup.
+- SQLite stores public weather evidence, policy and decision records, and correlated errors. Use a local ignored database path. A provider outage or incomplete snapshot records `Blocked` without positive eligibility.

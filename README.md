@@ -16,8 +16,8 @@ The prototype will fetch precipitation and temperature data from Open-Meteo, cal
 
 | Layer | Technology and responsibility |
 | --- | --- |
-| Weather ingestion | Open-Meteo and a Python backend for validation, normalization and aggregation |
-| Decision and audit | Deterministic rules and SQLite for evidence, decision records and transaction jobs |
+| Weather ingestion | Open-Meteo Historical Weather API and FastAPI for validation, normalization and aggregation |
+| Decision and audit | Deterministic weekly rules and SQLite for evidence and decision records. Transaction jobs are planned. |
 | Explanations | Google Gemini API for grounded summaries of validated indicators and decisions |
 | On-chain automation | Rust and Soroban for indicator and simulated benefit records. Climate v1 is deployed on Stellar Testnet. |
 | Deployment | Caatinga for deployment, versioned artifacts and an in-place contract upgrade |
@@ -27,7 +27,7 @@ The backend will resolve contract addresses from Caatinga's versioned artifacts 
 
 ## Status and limitations
 
-Phase 02 deployed the [Soroban climate contract v1](docs/climate-contract.md) to Stellar Testnet using Caatinga. Read-only checks verified the version, configured roles and WASM hash. See the [deployment guide and transaction evidence](docs/caatinga-deployment.md) and the [Caatinga artifact](caatinga.artifacts.json). The backend, dashboard and live Testnet upgrade demonstration remain roadmap items.
+Phase 03 delivers a [local FastAPI backend](docs/backend.md) with historical ERA5 collection for three demo municipalities, versioned drought eligibility, and SQLite audit records. It resolves the deployed `climate` contract from the [Caatinga artifact](caatinga.artifacts.json) and checks its version, roles and WASM hash through read-only Testnet RPC calls. The AI explanation, transaction automation, dashboard and live Testnet upgrade demonstration remain roadmap items. See the [Caatinga deployment guide](docs/caatinga-deployment.md) for the original deployment evidence.
 
 The v1 contract records simulated benefits as accounting entries with no monetary value. Future transaction automation will use Stellar Testnet. The prototype offers no insurance coverage or agricultural advice. Gridded weather products can miss farm-level conditions, and AI explanations can contain errors. The demo will show the data and rule version behind each eligibility decision.
 
