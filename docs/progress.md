@@ -4,7 +4,7 @@
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 00 · Foundation | Completed | 2026-12-07 | Public MIT repository, English documentation, environment template and Caatinga friction log | Verified tooling, local links, phase tables, ignore rules and staged diffs. Confirmed anonymous public access and matching file hashes on `main`. | `5e29640`, `1544f17`, `c6c8ae6`, `4dfcb8f` and the completion record in Git history. | None for Phase 00. | Set up the Rust and Stellar toolchain in Phase 01. |
 | 01 · Smart contracts | Completed | 2026-12-07 | Climate contract v1, locked Rust workspace, Soroban SDK test suite and contract reference. | Rustfmt, Clippy with warnings denied, WASM build and Stellar CLI ABI inspection passed. 16 default tests and one local executable replacement test passed. | `cb16a02`, `bc5193b` and this validation record in Git history. | None for Phase 01. | Validate Caatinga setup and constructor authorization for the first Testnet deployment in Phase 02. |
-| 02 · Caatinga integration | Pending | — | — | — | — | Caatinga CLI setup required. | Pin the CLI and validate the Testnet deployment workflow. |
+| 02 · Caatinga integration | Completed | 2026-12-07 | Pinned Caatinga setup, confirmed `climate` deployment, generated artifact, verification script, evidence and deployment guide. | 17 Rust tests passed. Workspace WASM built. RPC simulation verified constructor authorization. Doctor returned `ready`, three Caatinga smoke reads passed, and independent checks matched the chain, roles and WASM. | `7ac65c2`, `54ad187`, `43a5f84` and this completion record. | None for Phase 02. | In Phase 03, consume the versioned Testnet artifact in the backend and handle stale or unavailable deployment state. |
 | 03 · Backend and weather data | Pending | — | — | — | — | — | Validate SDK compatibility with the installed Python version. |
 | 04 · AI agent | Pending | — | — | — | — | — | Define the explanation input and output. |
 | 05 · Blockchain automation | Pending | — | — | — | — | — | Implement the transaction worker and reconciliation. |
@@ -77,3 +77,9 @@ The default suite passed 16 tests. The separate compiled-WASM test passed with t
 | Local replacement build | 22,658 | `9e901fe3272e47ea01255bcaa245705cd67d1a7a0113b118cfc658327d236755` |
 
 These local builds reside under ignored `target` directories. Phase 02 owns the first Caatinga Testnet deployment and Phase 06 owns the live Testnet upgrade evidence.
+
+## Phase 02 deployment evidence
+
+Caatinga CLI and core 3.14.1 were installed locally with the npm lockfile on Node.js 24.11.1 and npm 11.6.2. The deployment reused Stellar CLI 28.0.0 and Rust and Cargo 1.100.1. Caatinga built the workspace's Soroban SDK 26.1.0 contract for `wasm32v1-none`. The 9,785-byte WASM declares protocol v26 and passed simulation, upload and creation on Testnet protocol v30.
+
+The administrator's signed creation confirmed in ledger `6130678` on 2026-12-07 at 20:57:19 UTC. The Caatinga artifact matches the RPC creation result, the fetched WASM hash and the three public role addresses. See [the deployment guide](caatinga-deployment.md), [the evidence snapshot](../deployments/testnet-climate-v1.json) and [the friction log](caatinga-friction-log.md). The installation and runs were scoped to the climate v1 deployment and read-only verification. The live upgrade remains part of Phase 06.
