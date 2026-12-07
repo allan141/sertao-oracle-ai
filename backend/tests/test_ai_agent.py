@@ -65,7 +65,7 @@ def sdk_transport(monkeypatch):
     def client(**kwargs):
         assert kwargs["vertexai"] is False
         options = kwargs["http_options"]
-        assert options.timeout == 8_000 and options.retry_options.attempts == 1
+        assert options.timeout == 12_000 and options.retry_options.attempts == 1
         options.httpx_client = httpx2.Client(transport=httpx2.MockTransport(http_handler))
         return original(**kwargs)
 

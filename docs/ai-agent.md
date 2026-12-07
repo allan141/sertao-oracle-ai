@@ -6,7 +6,7 @@ The explanation agent helps readers understand a persisted Sertão Oracle AI ass
 
 The pinned Google GenAI SDK is `google-genai==3.7.0`, verified on Python 3.14 with the existing FastAPI and Pydantic versions. The default `GEMINI_MODEL` is `gemini-3.5-flash-lite`, Google's stable low-latency Flash-Lite option. Actual model access and quota depend on the project's key. Set `GEMINI_API_KEY` in the server process environment only. The backend starts in fallback mode when the key is absent. A configured model name must be a Gemini model ID. [Official Python SDK](https://github.com/googleapis/python-genai) · [SDK reference](https://googleapis.github.io/python-genai/) · [Gemini models](https://aistudio.google.com/docs/models#all-gemini-3-models)
 
-The adapter uses `client.models.generate_content` with JSON Schema for one stateless call. The SDK also supports the Interactions API, which offers conversations and agent workflows. This agent needs a single structured result with no server-side session, so the existing Generate Content API is sufficient. The request explicitly uses Google's Gemini Developer API endpoint, an eight-second SDK HTTP timeout, one attempt and a 512-token output limit. Automatic continuation and function calling are disabled. [Structured output](https://aistudio.google.com/docs/structured-output) · [Interactions overview](https://aistudio.google.com/docs/interactions-overview)
+The adapter uses `client.models.generate_content` with JSON Schema for one stateless call. The SDK also supports the Interactions API, which offers conversations and agent workflows. This agent needs a single structured result with no server-side session, so the existing Generate Content API is sufficient. The request explicitly uses Google's Gemini Developer API endpoint, a 12-second SDK HTTP timeout, one attempt and a 512-token output limit. The live provider rejected the previous eight-second deadline and reported a minimum of ten seconds. Automatic continuation and function calling are disabled. [Structured output](https://aistudio.google.com/docs/structured-output) · [Interactions overview](https://aistudio.google.com/docs/interactions-overview)
 
 ## Read tools, prompt and schema
 
@@ -49,6 +49,17 @@ Invoke-RestMethod "$api/decisions/$decisionId/explanations?language=en&limit=20"
 
 For a live Gemini check, configure the project key and model in the server environment and make the two POST requests for a complete persisted decision. Check both responses for `generation_source` equal to `gemini` and inspect token usage and latency when present. Retrieve the decision before and after to confirm the saved status and evidence are identical. A fallback response confirms local resilience only. Keep the credential in the process environment and review [Google's API data terms](https://ai.google.dev/gemini-api/terms) before enabling the provider.
 
-The offline suite uses the official SDK over a mocked HTTP transport and tests structured output, malformed and contradictory plans, truncated responses, remote errors, multilingual fallback, metadata injection, migration, duplicate prevention and API authorization. Run it with `./.venv/Scripts/python.exe -m pytest backend -q`. Live Gemini validation is pending because no project `GEMINI_API_KEY` was available. The local Uvicorn fallback verification is separate from the SDK simulations.
+The offline suite uses the official SDK over a mocked HTTP transport and tests structured output, malformed and contradictory plans, truncated responses, remote errors, multilingual fallback, metadata injection, migration, duplicate prevention and API authorization. Run it with `./.venv/Scripts/python.exe -m pytest backend -q`. The offline suite and local fallback verification are separate from the authenticated Gemini results below.
 
 On 7 December 2026, a local Uvicorn process explained a persisted Petrolina decision for 23–29 November UTC. The headlines were **Risco severo em Petrolina (PE)** and **Severe risk in Petrolina (PE)**. Both responses returned `Eligible`, `deterministic_fallback` and `gemini_key_missing`. Local round trips took 22.71 ms and 22.49 ms respectively, with local generation below the integer-millisecond reporting resolution. The decision row and original snapshot bytes matched before and after the two explanations. Repeating the English request reused the stored explanation. The verification made zero Gemini and blockchain calls.
+
+### Authenticated Gemini validation
+
+On 7 December 2026, the project credential could access `gemini-3.5-flash-lite`. A loopback FastAPI process selected a persisted Petrolina assessment for 23–29 November UTC from a fresh temporary SQLite database seeded through the existing climate endpoint. Both explanations produced new audit attempts in state `generated`, passed structured-plan validation and returned `generation_source = gemini`.
+
+| Language | Generated at (UTC) | Generation latency | Input tokens | Output tokens | Total tokens |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `pt-BR` | 22:43:45 | 3,461 ms | 501 | 187 | 688 |
+| `en` | 22:43:47 | 1,861 ms | 499 | 121 | 620 |
+
+The decision kept risk `Severe`, status `Eligible` and policy version `1`. The before-and-after comparison matched the full decision and snapshot rows, including the original weather bytes and evidence SHA-256 `56382f3818edd4c33efef1d5bbfaade63b333be8a4e6cdbd3afc4ed63dec7a3a`. The original project database path was absent and no database was created there.

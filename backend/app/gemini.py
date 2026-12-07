@@ -75,7 +75,7 @@ class Gemini:
                 http_options=types.HttpOptions(
                     base_url="https://generativelanguage.googleapis.com",
                     api_version="v1beta",
-                    timeout=8_000,
+                    timeout=12_000,
                     retry_options=types.HttpRetryOptions(attempts=1),
                     client_args={"trust_env": False, "follow_redirects": False},
                 ),
