@@ -18,3 +18,9 @@
 - Reserve each simulated benefit with a stable business key and a database uniqueness constraint. Enforce the same uniqueness on-chain. After an ambiguous submission, reconcile the transaction hash and contract state before retrying. Retry transient faults with bounded backoff and record terminal failures for review.
 - Give Gemini only sanitized data and deterministic decision reasons. Treat external data and model output as untrusted. Validate structured responses, render them as text and use a fixed fallback on failure.
 - Restrict the agent to explanation. Eligibility, destination, amount, signing, submission and upgrades stay under deterministic code and authorized operators.
+
+## Controls implemented in the climate contract
+
+- The constructor requires admin authorization. Only the administrator can rotate the operator addresses or replace WASM. Each operator can write only its own record type. Choose the administrator carefully because v1 has no rotation path.
+- An immutable benefit entry doubles as the duplicate guard for one opaque beneficiary and canonical period in the program. Region, policy and amount changes leave that key intact. The backend must preserve stable identifiers and exact program windows, and resolve TTL restoration and RPC failures before treating a record as absent.
+- The public ABI accepts numeric regional IDs and opaque 32-byte references. Use synthetic beneficiaries and keep mappings, personal data and precise farm locations out of transactions, event payloads and test evidence.

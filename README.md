@@ -19,7 +19,7 @@ The prototype will fetch precipitation and temperature data from Open-Meteo, cal
 | Weather ingestion | Open-Meteo and a Python backend for validation, normalization and aggregation |
 | Decision and audit | Deterministic rules and SQLite for evidence, decision records and transaction jobs |
 | Explanations | Google Gemini API for grounded summaries of validated indicators and decisions |
-| On-chain automation | Rust and Soroban on Stellar Testnet for indicator records and simulated benefits |
+| On-chain automation | Rust and Soroban for indicator and simulated benefit records, with Stellar Testnet integration planned |
 | Deployment | Caatinga for deployment, versioned artifacts and an in-place contract upgrade |
 | Dashboard | Lightweight web interface backed by the project's API |
 
@@ -27,9 +27,9 @@ The backend will resolve contract addresses from Caatinga's versioned artifacts 
 
 ## Status and limitations
 
-Phase 00 contains repository setup, technical plans and environment checks. The application, contracts, dashboard, deployment and upgrade demonstration are future work. The configuration template is illustrative at this stage.
+Phase 01 implements the [Soroban climate contract v1](docs/climate-contract.md). It records validated regional indicators and simulated benefits, exposes queries and events, and supports an administrator-authorized WASM replacement. The backend, dashboard, Testnet deployment and live Testnet upgrade demonstration remain roadmap items.
 
-All benefits will use Testnet test assets and have no monetary value. The prototype offers no insurance coverage or agricultural advice. Gridded weather products can miss farm-level conditions, and AI explanations can contain errors. The demo will show the data and rule version behind each eligibility decision.
+The v1 contract records simulated benefits as accounting entries with no monetary value. Future transaction automation will use Stellar Testnet. The prototype offers no insurance coverage or agricultural advice. Gridded weather products can miss farm-level conditions, and AI explanations can contain errors. The demo will show the data and rule version behind each eligibility decision.
 
 ## Roadmap
 
