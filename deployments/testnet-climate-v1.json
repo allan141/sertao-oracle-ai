@@ -1,0 +1,40 @@
+{
+  "network": "testnet",
+  "rpcProtocol": 30,
+  "wasmProtocol": 26,
+  "caatingaVersion": "3.14.1",
+  "stellarCliVersion": "28.0.0",
+  "contractName": "climate",
+  "contractId": "CA4ASAOXZGNNWLXZ2BKMBFT6JIJLZ5F74AJ3ZBKUB7BHJTZO4Q4UWWAA",
+  "wasmSha256": "cf89fc0b60d0e35fcc808100797ebadf2361fa154c2dd57fe3603e37219e00b1",
+  "wasmBytes": 9785,
+  "preflight": {
+    "ledger": 6130672,
+    "authorization": "source_account",
+    "estimatedCreationFeeStroops": 97482
+  },
+  "wasmUpload": {
+    "hash": "579935d4cc42819583f6a02f1067421e343761916618b6e7616123aec2f7dace",
+    "status": "SUCCESS",
+    "ledger": 6130656,
+    "closedAt": "2026-12-07T20:55:29Z",
+    "feeChargedStroops": 16686899,
+    "liveUntilLedgerObserved": 6251615
+  },
+  "contractCreation": {
+    "hash": "274f9cac8da9f3c60851b10c0bc410b118564646a8b722418aec361be643acd8",
+    "status": "SUCCESS",
+    "ledger": 6130678,
+    "closedAt": "2026-12-07T20:57:19Z",
+    "feeChargedStroops": 81188,
+    "liveUntilLedgerObserved": 6251637
+  },
+  "readResults": {
+    "version": 1,
+    "admin": "GDJZEPORRC2L4VAWIIEYL7YDDPV3RL66UY5S3F6R33VNPBYLF5QM2PLW",
+    "operators": {
+      "climate": "GAZ6AZKMLI5XOEJPHRG5AQOECHKETH5PURNWO6Y2FZ3NHYWUMY4HWPDJ",
+      "benefits": "GAQO5V5OXF5U2RDRTPDPGLN2D7R65CMZJKIIVDYE4ZETNJXEUGPD7F5E"
+    }
+  }
+}

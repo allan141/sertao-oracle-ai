@@ -2,8 +2,30 @@
   "project": "sertao-oracle-ai",
   "networks": {
     "testnet": {
-      "contracts": {},
-      "dependencyGraph": {}
+      "contracts": {
+        "climate": {
+          "contractId": "CA4ASAOXZGNNWLXZ2BKMBFT6JIJLZ5F74AJ3ZBKUB7BHJTZO4Q4UWWAA",
+          "wasmHash": "cf89fc0b60d0e35fcc808100797ebadf2361fa154c2dd57fe3603e37219e00b1",
+          "deployedAt": "2026-12-07T20:57:22.165Z",
+          "sourcePath": "./contracts/climate",
+          "wasmPath": "./contracts/target/wasm32v1-none/release/sertao_climate.wasm",
+          "dependencies": [],
+          "resolvedDeployArgs": {
+            "admin": "GDJZEPORRC2L4VAWIIEYL7YDDPV3RL66UY5S3F6R33VNPBYLF5QM2PLW",
+            "operators": "{\"climate\":\"GAZ6AZKMLI5XOEJPHRG5AQOECHKETH5PURNWO6Y2FZ3NHYWUMY4HWPDJ\",\"benefits\":\"GAQO5V5OXF5U2RDRTPDPGLN2D7R65CMZJKIIVDYE4ZETNJXEUGPD7F5E\"}"
+          },
+          "metadata": {
+            "rustcVersion": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+            "caatingaVersion": "3.14.1",
+            "network": "testnet",
+            "timestamp": "2026-12-07T20:57:22.162Z",
+            "checksum": "cf89fc0b60d0e35fcc808100797ebadf2361fa154c2dd57fe3603e37219e00b1"
+          }
+        }
+      },
+      "dependencyGraph": {
+        "climate": []
+      }
     }
   },
   "version": 2
