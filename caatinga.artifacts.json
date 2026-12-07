@@ -1,0 +1,10 @@
+{
+  "project": "sertao-oracle-ai",
+  "networks": {
+    "testnet": {
+      "contracts": {},
+      "dependencyGraph": {}
+    }
+  },
+  "version": 2
+}

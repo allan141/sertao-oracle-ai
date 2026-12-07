@@ -1,0 +1,8 @@
+{
+  "name": "sertao-oracle-ai",
+  "private": true,
+  "devDependencies": {
+    "@caatinga/cli": "3.14.1",
+    "@caatinga/core": "3.14.1"
+  }
+}
