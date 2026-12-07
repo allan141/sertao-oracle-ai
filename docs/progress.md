@@ -3,7 +3,7 @@
 | Phase | Status | Date | Deliverables | Tests performed | Related commits | Blockers | Next steps |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 00 · Foundation | Completed | 2026-12-07 | Public MIT repository, English documentation, environment template and Caatinga friction log | Verified tooling, local links, phase tables, ignore rules and staged diffs. Confirmed anonymous public access and matching file hashes on `main`. | `5e29640`, `1544f17`, `c6c8ae6`, `4dfcb8f` and the completion record in Git history. | None for Phase 00. | Set up the Rust and Stellar toolchain in Phase 01. |
-| 01 · Smart contracts | Pending | — | — | — | — | Rust toolchain and Stellar CLI setup required. | Define the contract interface and test plan. |
+| 01 · Smart contracts | Completed | 2026-12-07 | Climate contract v1, locked Rust workspace, Soroban SDK test suite and contract reference. | Rustfmt, Clippy with warnings denied, WASM build and Stellar CLI ABI inspection passed. 16 default tests and one local executable replacement test passed. | `cb16a02`, `bc5193b` and this validation record in Git history. | None for Phase 01. | Validate Caatinga setup and constructor authorization for the first Testnet deployment in Phase 02. |
 | 02 · Caatinga integration | Pending | — | — | — | — | Caatinga CLI setup required. | Pin the CLI and validate the Testnet deployment workflow. |
 | 03 · Backend and weather data | Pending | — | — | — | — | — | Validate SDK compatibility with the installed Python version. |
 | 04 · AI agent | Pending | — | — | — | — | — | Define the explanation input and output. |
@@ -39,3 +39,41 @@ GitHub connectivity was blocked in the restricted shell. The same CLI worked wit
 - Prefer the official Stellar CLI prebuilt Windows installer to avoid compiling the CLI on this machine. Caatinga 3.14.1 documents Stellar CLI 23.0.0 as the minimum and 28.0.0 as the last tested version. The 28.0.0 release provides an x86-64 Windows MSVC installer. [Stellar 28.0.0 release](https://github.com/stellar/stellar-cli/releases/tag/v28.0.0) · [Caatinga Stellar CLI compatibility](https://github.com/Dione-b/caatinga/blob/74b257840e065a4f51f5278fa395c119cc670e41/docs/stellar-cli-version-contract.md)
 - For Phase 02, the documented npm installation supports `npm.cmd install -g @caatinga/cli@3.14.1` on PowerShell. Verify `ctg --help` and run `ctg doctor --network testnet --source <local-testnet-alias>` with an actual Testnet identity after installation. The installed Node.js meets the package engine floor. Full Windows workflow compatibility awaits runtime verification. [Caatinga setup](https://github.com/Dione-b/caatinga/blob/74b257840e065a4f51f5278fa395c119cc670e41/docs/getting-started.md) · [npm package](https://www.npmjs.com/package/@caatinga/cli/v/3.14.1)
 - Check Python 3.14 support and available Windows wheels when choosing backend dependencies. Keep builds serial if available memory is low, and recheck disk space before adding native build tools.
+
+## Phase 01 Windows toolchain
+
+The host reported about 25.53 GB of free disk space and 0.69 GiB of available RAM before toolchain setup. The MSVC compiler, `vswhere` and the standard Visual Studio and Windows SDK directories were unavailable in the checks. A native MSVC setup would require the x64/x86 compiler and linker plus a Windows SDK. Microsoft reports 2.3–60 GB for Visual Studio Build Tools 2022 depending on the component selection. The official Rust GNU Windows toolchain provided an alternative without adding that workload. [Rust Windows GNU platform](https://doc.rust-lang.org/rustc/platform-support/windows-gnu.html) · [Microsoft component list](https://learn.microsoft.com/en-us/visualstudio/install/workload-component-id-vs-build-tools?view=vs-2022) · [Microsoft disk requirements](https://learn.microsoft.com/en-us/visualstudio/releases/2022/system-requirements#microsoft-visual-studio-build-tools-2022-system-requirements)
+
+| Tool | Version used |
+| --- | --- |
+| Rustup | 1.29.3 |
+| Rust and Cargo | 1.100.1, host `x86_64-pc-windows-gnu` |
+| Rustfmt and Clippy | 1.11.0-stable and 0.1.100 |
+| Rust contract target | `wasm32v1-none` |
+| Soroban SDK | 26.1.0 with a committed Cargo lockfile |
+| Stellar CLI | 28.0.0, official prebuilt Windows archive |
+
+Rustup and Cargo data and the extracted Stellar CLI are in the Git-ignored `target/phase01-toolchain` directory. Activation is scoped to the session. The archive allows the CLI to run from the repository without a Windows installer or Cargo compilation. Both downloads were verified against published SHA-256 digests. [Stellar CLI release](https://github.com/stellar/stellar-cli/releases/tag/v28.0.0)
+
+The first native test build selected `ed25519-dalek` 3.0.0 through the host's broad dependency range. Soroban host 26.1.3 test utilities use the `rand_core` API from the 2.x Ed25519 series, and the build failed with `E0277` for `ChaCha20Rng`. The workspace lockfile now resolves Ed25519 to 2.2.0. Use `--locked` for reproduction. The GNU linker also exceeded the Windows DLL export limit while Cargo was preparing Rustdoc tests. The contract contains no doctests, so the library disables that step and uses the SDK unit-test executable.
+
+To reuse this local installation from the repository root in PowerShell, set the session paths before following the [contract build and test instructions](climate-contract.md).
+
+```powershell
+$phase01Tools = (Resolve-Path target/phase01-toolchain).Path
+$env:RUSTUP_HOME = Join-Path $phase01Tools 'rustup'
+$env:CARGO_HOME = Join-Path $phase01Tools 'cargo'
+$stellarCli = Get-ChildItem (Join-Path $phase01Tools 'stellar') -Recurse -File -Filter stellar.exe | Select-Object -First 1
+$env:Path = "$(Join-Path $env:CARGO_HOME 'bin');$($stellarCli.DirectoryName);$env:Path"
+```
+
+### Local contract evidence
+
+The default suite passed 16 tests. The separate compiled-WASM test passed with two optimization variants of v1 and verified that the executable hash changed at the same contract address. The contract preserved its roles, indicator, simulated benefit and duplicate guard. The Stellar CLI decoded the ABI and reported protocol v26.
+
+| WASM | Bytes | SHA-256 |
+| --- | ---: | --- |
+| v1 release | 23,735 | `f3c449e6b66c15ddd52f6d24fb230d728ab38caa807900486efb8456bf202bdb` |
+| Local replacement build | 22,658 | `9e901fe3272e47ea01255bcaa245705cd67d1a7a0113b118cfc658327d236755` |
+
+These local builds reside under ignored `target` directories. Phase 02 owns the first Caatinga Testnet deployment and Phase 06 owns the live Testnet upgrade evidence.
