@@ -2,7 +2,7 @@
 
 | Phase | Status | Date | Deliverables | Tests performed | Related commits | Blockers | Next steps |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 00 · Foundation | In Progress | 2026-12-07 | Repository foundation, architecture, roadmap, security plan, environment template and friction log | Workspace, GitHub account and tooling inventory verified. Publication validation pending. | See Git history on `main`. | None for local foundation. | Verify the public repository and published files. |
+| 00 · Foundation | Completed | 2026-12-07 | Public MIT repository, English documentation, environment template and Caatinga friction log | Verified tooling, local links, phase tables, ignore rules and staged diffs. Confirmed anonymous public access and matching file hashes on `main`. | `5e29640`, `1544f17`, `c6c8ae6`, `4dfcb8f` and the completion record in Git history. | None for Phase 00. | Set up the Rust and Stellar toolchain in Phase 01. |
 | 01 · Smart contracts | Pending | — | — | — | — | Rust toolchain and Stellar CLI setup required. | Define the contract interface and test plan. |
 | 02 · Caatinga integration | Pending | — | — | — | — | Caatinga CLI setup required. | Pin the CLI and validate the Testnet deployment workflow. |
 | 03 · Backend and weather data | Pending | — | — | — | — | — | Validate SDK compatibility with the installed Python version. |
@@ -31,7 +31,7 @@ Measured on Windows in PowerShell on 2026-12-07. The C: drive had approximately 
 | Caatinga CLI | Neither `ctg` nor `caatinga` available on `PATH`. npm reports `@caatinga/cli` 3.14.1 with Node.js ≥22. |
 | WinGet and MSVC compiler (`cl`) | Unavailable on the checked `PATH`. Verify MSVC Build Tools before compiling and install if needed. |
 
-GitHub connectivity was blocked in the restricted shell. The same CLI worked with network access. No tool installation or runtime, deployment or on-chain test took place in Phase 00.
+GitHub connectivity was blocked in the restricted shell. The same CLI worked with network access. The [public repository](https://github.com/allan141/sertao-oracle-ai) uses `main` and GitHub recognizes the MIT license. Nine ignored path cases and six trackable path cases passed, including `.env.example` and public Caatinga artifacts. Each staged diff passed Git's whitespace checks and a scan for common Stellar, Google and GitHub credential formats and private key markers. Phase 00 was limited to repository and documentation checks.
 
 ## Toolchain for later phases
 

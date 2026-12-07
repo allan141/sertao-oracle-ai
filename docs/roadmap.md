@@ -19,9 +19,9 @@
 - [ ] Resolve contract IDs at runtime from versioned deployment artifacts. Keep contract IDs out of backend source and hardcoded defaults.
 - [ ] Demonstrate the backend during and after a real Testnet upgrade, with on-chain evidence of the update.
 - [ ] Implement error handling, bounded retries and idempotency. Publish sanitized evidence of recovery and duplicate suppression.
-- [ ] Document safe Stellar key management and Testnet isolation.
+- [x] Document safe Stellar key management and Testnet isolation. See [security](security.md).
 - [ ] Provide an executable backend with reproducible setup, run and demo instructions.
-- [ ] Publish the code in a public GitHub repository.
+- [ ] Publish the complete prototype code in a public GitHub repository. The foundation is already public.
 - [ ] Version permitted Caatinga configuration and generated deployment artifacts.
 - [ ] Produce a demonstration video of at most three minutes.
 - [ ] Maintain the Caatinga friction log with observed outcomes.
