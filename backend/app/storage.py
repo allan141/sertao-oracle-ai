@@ -7,7 +7,8 @@ import sqlite3
 
 from pydantic import BaseModel
 
-from .domain import Metrics, POLICY, REGIONS, Status, Week, utc_now
+from .ai_store import SCHEMA_V2
+from .domain import Metrics, POLICY, REGIONS, Policy, Status, Week, utc_now
 from .weather import Evidence, Snapshot
 
 
@@ -34,7 +35,6 @@ class DecisionPage(BaseModel):
 
 
 SCHEMA = """
-BEGIN IMMEDIATE;
 CREATE TABLE IF NOT EXISTS regions (
     id INTEGER PRIMARY KEY CHECK (id > 0), definition TEXT NOT NULL
 );
@@ -81,8 +81,6 @@ CREATE TABLE IF NOT EXISTS audit_events (
     artifact_revision TEXT,
     response TEXT
 );
-PRAGMA user_version = 1;
-COMMIT;
 """
 
 SELECT_DECISIONS = """
@@ -109,13 +107,17 @@ class Store:
     def initialize(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.connection() as db:
-            version = db.execute("PRAGMA user_version").fetchone()[0]
-            if version not in (0, 1):
-                raise RuntimeError("unsupported SQLite schema version")
             db.execute("PRAGMA journal_mode = WAL")
-            if version == 0:
-                db.executescript(SCHEMA)
             db.execute("BEGIN IMMEDIATE")
+            version = db.execute("PRAGMA user_version").fetchone()[0]
+            if version not in (0, 1, 2):
+                raise RuntimeError("unsupported SQLite schema version")
+            for migration in (SCHEMA, SCHEMA_V2)[version:]:
+                # Individual statements keep migration and its version marker in one transaction.
+                for statement in migration.strip().rstrip(";").split(";"):
+                    db.execute(statement)
+            if version < 2:
+                db.execute("PRAGMA user_version = 2")
             for region in REGIONS.values():
                 db.execute("INSERT INTO regions VALUES (?, ?) ON CONFLICT DO NOTHING", (region.id, region.model_dump_json()))
             db.execute("INSERT INTO policies VALUES (?, ?) ON CONFLICT DO NOTHING", (POLICY.version, POLICY.model_dump_json()))
@@ -172,6 +174,11 @@ class Store:
         with self.connection() as db:
             row = db.execute(SELECT_DECISIONS + " WHERE decisions.id = ?", (decision_id,)).fetchone()
             return self._decision(row) if row else None
+
+    def policy(self, version: int) -> Policy | None:
+        with self.connection() as db:
+            row = db.execute("SELECT definition FROM policies WHERE version = ?", (version,)).fetchone()
+            return Policy.model_validate_json(row["definition"]) if row else None
 
     def latest(self, region_id: int) -> Decision | None:
         with self.connection() as db:

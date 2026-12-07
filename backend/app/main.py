@@ -17,9 +17,12 @@ from fastapi.responses import JSONResponse
 from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, ConfigDict, field_validator
 
+from .ai_agent import ExplanationAgent
+from .ai_models import DEFAULT_MODEL, ExplainRequest, Explanation, ExplanationPage, Language
 from .artifacts import ArtifactResolver
 from .chain import RPC_URL, TESTNET_PASSPHRASE, ChainIndicator, ChainReader, ChainStatus
 from .domain import REGIONS, Problem, Region, Week, evaluate, utc_now
+from .gemini import Gemini
 from .storage import Decision, DecisionPage, Store
 from .weather import collect
 
@@ -32,6 +35,8 @@ class Settings:
     sqlite_path: Path = ROOT / "sertao-oracle.sqlite3"
     artifact_path: Path = ROOT / "caatinga.artifacts.json"
     token: str | None = field(default=None, repr=False)
+    gemini_key: str | None = field(default=None, repr=False)
+    gemini_model: str = DEFAULT_MODEL
 
     def __post_init__(self):
         if self.token and len(self.token.encode()) < 24:
@@ -44,7 +49,8 @@ class Settings:
             raise ValueError("only the official Stellar Testnet RPC is supported")
         return cls(sqlite_path=ROOT / getenv("SQLITE_PATH", "sertao-oracle.sqlite3"),
                    artifact_path=ROOT / getenv("CAATINGA_ARTIFACTS_PATH", "caatinga.artifacts.json"),
-                   token=getenv("BACKEND_LOCAL_TOKEN"))
+                   token=getenv("BACKEND_LOCAL_TOKEN"), gemini_key=getenv("GEMINI_API_KEY"),
+                   gemini_model=getenv("GEMINI_MODEL") or DEFAULT_MODEL)
 
 
 class Health(BaseModel):
@@ -84,6 +90,7 @@ def create_app(settings: Settings | None = None, *, transport: httpx.BaseTranspo
     config = settings or Settings.from_env()
     store = Store(config.sqlite_path)
     artifacts = ArtifactResolver(config.artifact_path)
+    agent = ExplanationAgent(store, Gemini(config.gemini_key, config.gemini_model))
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -94,7 +101,7 @@ def create_app(settings: Settings | None = None, *, transport: httpx.BaseTranspo
             app.state.chain = ChainReader(client, artifacts)
             yield
 
-    app = FastAPI(title="Sertão Oracle AI", version="0.3.0", lifespan=lifespan)
+    app = FastAPI(title="Sertão Oracle AI", version="0.4.0", lifespan=lifespan)
 
     @app.middleware("http")
     async def correlate(request: Request, call_next):
@@ -122,11 +129,17 @@ def create_app(settings: Settings | None = None, *, transport: httpx.BaseTranspo
             raise Problem("unknown_region", 404)
         return REGIONS[region_id]
 
-    def authorize(token: LocalToken):
+    def require_token(token: str | None, operation: str):
         if not config.token:
-            raise Problem("analysis_disabled", 503)
+            raise Problem(f"{operation}_disabled", 503)
         if not token or not hmac.compare_digest(token.encode(), config.token.encode()):
-            raise Problem("analysis_unauthorized", 401)
+            raise Problem(f"{operation}_unauthorized", 401)
+
+    def authorize(token: LocalToken):
+        require_token(token, "analysis")
+
+    def authorize_explanation(token: LocalToken):
+        require_token(token, "explanation")
 
     @app.get("/health")
     def health() -> Health:
@@ -176,6 +189,16 @@ def create_app(settings: Settings | None = None, *, transport: httpx.BaseTranspo
         if stored is None:
             raise Problem("decision_not_found", 404)
         return stored
+
+    @app.post("/api/v1/decisions/{decision_id}/explain", dependencies=[Depends(authorize_explanation)])
+    def explain_decision(request: Request, decision_id: PositiveId, payload: ExplainRequest) -> Explanation:
+        return agent.explain(decision(decision_id), payload.language, request.state.correlation)
+
+    @app.get("/api/v1/decisions/{decision_id}/explanations")
+    def explanations(decision_id: PositiveId, language: Language | None = None,
+                     limit: Limit = 20, offset: Offset = 0) -> ExplanationPage:
+        decision(decision_id)
+        return agent.results.history(decision_id, language, limit, offset)
 
     def audit_read(request: Request, operation: str, read):
         try:
