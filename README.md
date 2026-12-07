@@ -18,7 +18,7 @@ The prototype will fetch precipitation and temperature data from Open-Meteo, cal
 | --- | --- |
 | Weather ingestion | Open-Meteo Historical Weather API and FastAPI for validation, normalization and aggregation |
 | Decision and audit | Deterministic weekly rules and SQLite for evidence and decision records. Transaction jobs are planned. |
-| Explanations | Google Gemini API for grounded summaries of validated indicators and decisions |
+| Explanations | Bilingual grounded explanations through a constrained Gemini plan, with a deterministic fallback |
 | On-chain automation | Rust and Soroban for indicator and simulated benefit records. Climate v1 is deployed on Stellar Testnet. |
 | Deployment | Caatinga for deployment, versioned artifacts and an in-place contract upgrade |
 | Dashboard | Lightweight web interface backed by the project's API |
@@ -27,7 +27,7 @@ The backend will resolve contract addresses from Caatinga's versioned artifacts 
 
 ## Status and limitations
 
-Phase 03 delivers a [local FastAPI backend](docs/backend.md) with historical ERA5 collection for three demo municipalities, versioned drought eligibility, and SQLite audit records. It resolves the deployed `climate` contract from the [Caatinga artifact](caatinga.artifacts.json) and checks its version, roles and WASM hash through read-only Testnet RPC calls. The AI explanation, transaction automation, dashboard and live Testnet upgrade demonstration remain roadmap items. See the [Caatinga deployment guide](docs/caatinga-deployment.md) for the original deployment evidence.
+Phase 03 delivers a [local FastAPI backend](docs/backend.md) with historical ERA5 collection for three demo municipalities, versioned drought eligibility, and SQLite audit records. It resolves the deployed `climate` contract from the [Caatinga artifact](caatinga.artifacts.json) and checks its version, roles and WASM hash through read-only Testnet RPC calls. Phase 04 adds a [bilingual explanation agent](docs/ai-agent.md) backed by persisted decisions. Its local fallback and mocked SDK path are verified. Live Gemini validation is pending a project credential. Transaction automation, the dashboard and the live Testnet upgrade demonstration remain roadmap items. See the [Caatinga deployment guide](docs/caatinga-deployment.md) for the original deployment evidence.
 
 The v1 contract records simulated benefits as accounting entries with no monetary value. Future transaction automation will use Stellar Testnet. The prototype offers no insurance coverage or agricultural advice. Gridded weather products can miss farm-level conditions, and AI explanations can contain errors. The demo will show the data and rule version behind each eligibility decision.
 

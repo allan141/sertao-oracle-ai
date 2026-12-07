@@ -27,6 +27,8 @@ Use `http://127.0.0.1:8000/docs` for the OpenAPI UI and `/openapi.json` for its 
 | `POST /api/v1/climate/regions/{region_id}/analyze` | Evaluate one canonical week and persist the result. Requires `X-Local-Token`. |
 | `GET /api/v1/decisions` | Paginated decision history |
 | `GET /api/v1/decisions/{decision_id}` | Stored decision, metrics and evidence metadata |
+| `POST /api/v1/decisions/{decision_id}/explain` | Generate or reuse a bilingual explanation for an existing decision. Requires `X-Local-Token`. |
+| `GET /api/v1/decisions/{decision_id}/explanations` | Paginated, sanitized explanation history, with an optional language filter |
 | `GET /api/v1/blockchain/status` | Artifact revision, live protocol, TTLs, contract version and roles |
 | `GET /api/v1/blockchain/indicators/{region_id}?week_start=YYYY-MM-DD` | Public indicator lookup for a closed canonical week |
 
@@ -61,7 +63,7 @@ Evaluate a complete, mature UTC week. A dry day has **less than 1 mm** of precip
 
 ## Persistence, evidence and retries
 
-SQLite schema version 1 initializes at startup with WAL, foreign keys and indexed queries. `regions` holds the region definitions. `policies` stores rule definitions by version. Changing a persisted definition requires a new policy version. `snapshots` holds the original response bytes, normalized evidence metadata and their hashes. `observations` stores each day's values as decimal text. `decisions` stores each indicator execution and decision together. `audit_events` stores request correlation IDs, outcomes, and blockchain lookup results or error codes.
+SQLite initializes at startup with WAL, foreign keys and indexed queries. `regions` holds the region definitions. `policies` stores rule definitions by version. Changing a persisted definition requires a new policy version. `snapshots` holds the original response bytes, normalized evidence metadata and their hashes. `observations` stores each day's values as decimal text. `decisions` stores each indicator execution and decision together. `audit_events` stores request correlation IDs, outcomes, and blockchain lookup results or error codes. Schema version 2 adds `explanations` and `explanation_attempts` while preserving the Phase 03 records. See [agent configuration, responses and fallback](ai-agent.md).
 
 The canonical evidence key is SHA-256 over UTF-8 JSON in the `sertao-weather-v1` format. Keys are sorted, separators are compact, and Unicode is preserved. It covers the format tag, provider, requested and reported models, region, requested and returned coordinates, GMT time zone, units and each ordered date and measurement. Decimal values use plain strings without trailing fractional zeroes or negative zero. The raw SHA-256 is computed on the unchanged provider response body. Collection time and volatile provider metadata do not alter the canonical evidence key. Semantically equivalent replies reuse the first stored original response and metadata.
 

@@ -32,3 +32,9 @@
 - Weather requests use fixed provider and model settings and server-defined public municipality coordinates. Stellar uses a fixed Testnet RPC URL and verifies the returned passphrase. Request fields cannot choose upstream URLs. Both clients limit response size and use timeouts, and reject redirects.
 - The Stellar adapter exposes only ledger reads and unsigned simulations. It rejects unexpected authorization, write footprints, restore requirements and malformed results. A stale or invalid artifact stops the current lookup.
 - SQLite stores public weather evidence, policy and decision records, and correlated errors. Use a local ignored database path. A provider outage or incomplete snapshot records `Blocked` without positive eligibility.
+
+## Controls implemented in the explanation agent
+
+- Keep `GEMINI_API_KEY` in the server process. The SDK uses the official Gemini endpoint. The protected POST accepts only a supported language and a saved decision ID. Without a key, the server renders explanations locally.
+- The outgoing context uses only persisted public facts, verified references and allowlisted metadata. The response schema accepts presentation choices and verified echoes. The application renders phrases in the requested language and uses fallback on invalid output, provider failure or incomplete data.
+- SQLite records validated explanations and attempt metadata with a sanitized error code. Provider messages, raw replies and credentials stay out of the API and audit tables. Explanation writes affect only the two new tables. The service uses no model-controlled tools or blockchain access. [Agent privacy and verification](ai-agent.md)
