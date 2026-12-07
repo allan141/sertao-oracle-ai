@@ -6,6 +6,7 @@
 - Use a local Stellar CLI identity alias for Caatinga operations. Store key material outside the checkout in protected local storage. Keep private keys out of command-line arguments, logs, environment templates, browser bundles and public artifacts.
 - Require the expected Testnet network name, passphrase and approved RPC configuration before signing or submitting. Check RPC network metadata against that passphrase. Keep Mainnet identities and accounts outside the prototype and reject unsupported networks.
 - Gate upgrades on contract admin authorization. Verify the proposed WASM hash and record public transaction evidence before treating the new deployment revision as active.
+- The climate deployment used separate admin, climate and benefits identities in the Windows secure store. Stellar CLI reads aliases from a dedicated config location outside the checkout. Friendbot funded the administrator, which signed both the WASM upload and the Caatinga creation transaction on Testnet. Only the public role addresses, artifact metadata and confirmed transaction evidence are versioned. [Deployment procedure](caatinga-deployment.md#toolchain-and-identities)
 
 ## API credentials and data validation
 

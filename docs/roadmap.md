@@ -4,7 +4,7 @@
 | --- | --- | --- | --- | --- |
 | 00 · Foundation | Establish the project scope and public repository | MIT license, English README and technical docs, environment inventory, configuration template | Public `main` contains reviewed incremental commits and the documentation. The environment report and Caatinga research identify prerequisites and open risks. | Windows workspace, Git and authenticated GitHub CLI |
 | 01 · Smart contracts | Define and test the on-chain behavior | [Climate contract v1](climate-contract.md), immutable region-period indicators, accounting benefit records with a beneficiary-period key, and local SDK tests | Authorized writes record indicators and simulated benefits. Unauthorized writes and duplicate benefits are rejected. WASM builds locally and the SDK tests cover the admin-gated upgrade path and preserved state. | Phase 00, Rust toolchain, WASM target, Soroban SDK and Stellar CLI |
-| 02 · Caatinga integration | Produce a reproducible Testnet deployment | Caatinga configuration, generated public artifact, deployment instructions and friction log evidence | Caatinga deploys at least one Soroban contract to Testnet. Git tracks the safe configuration and generated artifact. A deployment transaction and successful read are verifiable. | Phase 01, Node.js, Caatinga CLI, Stellar CLI and funded Testnet deployer |
+| 02 · Caatinga integration | Produce a reproducible Testnet deployment | [Climate v1 Testnet deployment](caatinga-deployment.md), pinned Caatinga configuration, generated public artifact, smoke checks, confirmed transaction evidence and friction log | Caatinga deploys at least one Soroban contract to Testnet. Git tracks the safe configuration and generated artifact. Verify the creation transaction, version, roles and fetched WASM hash. | Phase 01, Node.js, Caatinga CLI, Stellar CLI and funded Testnet deployer |
 | 03 · Backend and weather data | Fetch and evaluate regional weather | Executable backend, Open-Meteo integration, SQLite persistence, indicator and eligibility rules, artifact resolver | A documented command starts the backend. It processes real provider data, handles missing or stale inputs, reproduces a decision from its stored evidence, and resolves contract IDs from versioned artifacts. | Phase 02 artifact, compatible Python dependencies and Open-Meteo |
 | 04 · AI agent | Explain risks and decisions from validated data | Gemini adapter, structured explanation, deterministic fallback and tests | The agent explains supplied indicators and reasons within its scope. Malformed model output and provider outages fall back without changing eligibility or triggering transactions. | Phase 03, Gemini API credentials and permitted quota |
 | 05 · Blockchain automation | Connect rule outcomes to Testnet operations | Authorized worker, transaction reconciliation, retries, idempotency and audit evidence | A valid trigger records an indicator and issues one simulated benefit. Retry or restart following an ambiguous response produces no duplicate benefit. | Phases 01–03, Testnet signer and RPC |
@@ -15,14 +15,14 @@
 
 ## Hackathon submission checklist
 
-- [ ] Deploy at least one Soroban contract using Caatinga.
+- [x] Deploy at least one Soroban contract using Caatinga. See [confirmed deployment](caatinga-deployment.md#confirmed-deployment-and-fees).
 - [ ] Resolve contract IDs at runtime from versioned deployment artifacts. Keep contract IDs out of backend source and hardcoded defaults.
 - [ ] Demonstrate the backend during and after a real Testnet upgrade, with on-chain evidence of the update.
 - [ ] Implement error handling, bounded retries and idempotency. Publish sanitized evidence of recovery and duplicate suppression.
 - [x] Document safe Stellar key management and Testnet isolation. See [security](security.md).
 - [ ] Provide an executable backend with reproducible setup, run and demo instructions.
 - [ ] Publish the complete prototype code in a public GitHub repository. The foundation is already public.
-- [ ] Version permitted Caatinga configuration and generated deployment artifacts.
+- [x] Version permitted Caatinga configuration and generated deployment artifacts. See [configuration](../caatinga.config.ts) and [artifact](../caatinga.artifacts.json).
 - [ ] Produce a demonstration video of at most three minutes.
 - [ ] Maintain the Caatinga friction log with observed outcomes.
 
