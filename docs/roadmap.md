@@ -1,0 +1,29 @@
+# Roadmap
+
+| Phase | Objective | Deliverables | Acceptance criteria | Dependencies |
+| --- | --- | --- | --- | --- |
+| 00 · Foundation | Establish the project scope and public repository | MIT license, English README and technical docs, environment inventory, configuration template | Public `main` contains reviewed incremental commits and the documentation. The environment report and Caatinga research identify prerequisites and open risks. | Windows workspace, Git and authenticated GitHub CLI |
+| 01 · Smart contracts | Define and test the on-chain behavior | Rust/Soroban contract, public interface, storage and event design, tests | Authorized writes record indicators and simulated benefits. Unauthorized writes and duplicate benefits are rejected. An admin-gated upgrade entry point and compatible storage layout are covered by tests. | Phase 00, Rust toolchain, WASM target, Soroban SDK and Stellar CLI |
+| 02 · Caatinga integration | Produce a reproducible Testnet deployment | Caatinga configuration, generated public artifact, deployment instructions and friction log evidence | Caatinga deploys at least one Soroban contract to Testnet. Git tracks the safe configuration and generated artifact. A deployment transaction and successful read are verifiable. | Phase 01, Node.js, Caatinga CLI, Stellar CLI and funded Testnet deployer |
+| 03 · Backend and weather data | Fetch and evaluate regional weather | Executable backend, Open-Meteo integration, SQLite persistence, indicator and eligibility rules, artifact resolver | A documented command starts the backend. It processes real provider data, handles missing or stale inputs, reproduces a decision from its stored evidence, and resolves contract IDs from versioned artifacts. | Phase 02 artifact, compatible Python dependencies and Open-Meteo |
+| 04 · AI agent | Explain risks and decisions from validated data | Gemini adapter, structured explanation, deterministic fallback and tests | The agent explains supplied indicators and reasons within its scope. Malformed model output and provider outages fall back without changing eligibility or triggering transactions. | Phase 03, Gemini API credentials and permitted quota |
+| 05 · Blockchain automation | Connect rule outcomes to Testnet operations | Authorized worker, transaction reconciliation, retries, idempotency and audit evidence | A valid trigger records an indicator and issues one simulated benefit. Retry or restart following an ambiguous response produces no duplicate benefit. | Phases 01–03, Testnet signer and RPC |
+| 06 · Resilience and upgrade | Demonstrate operation through a real contract update | Compatible v2 WASM, in-place Caatinga upgrade and before/during/after evidence | A confirmed Testnet transaction updates WASM on the same contract ID. Evidence includes both WASM hashes, preserved state, versioned artifact history and backend requests during and after the upgrade. | Phases 02, 03 and 05, Testnet upgrade admin |
+| 07 · Dashboard | Present climate and operation status | Lightweight web dashboard for risk, data freshness, decisions and transactions | The dashboard reads the executable backend and renders loading, empty, stale and error states. Testnet simulation is visible throughout the demo. | Phases 03–06 API and status data |
+| 08 · Security and validation | Exercise the main failure and abuse cases | Authorization, validation, idempotency and recovery tests with sanitized evidence | Evidence covers invalid input, unavailable provider, bad artifact, RPC failure, duplicate submissions, restart, and network and signer protections. Review public files for secrets. | Phases 01–07 |
+| 09 · Documentation and delivery | Make the submission reproducible and reviewable | Public release, setup/run guide, evidence index, completed friction log and demo video | A fresh clone can reproduce the documented flow using Testnet and dedicated credentials. All submission evidence is accessible and the demo video runs at most three minutes. | Phases 00–08 |
+
+## Hackathon submission checklist
+
+- [ ] Deploy at least one Soroban contract using Caatinga.
+- [ ] Resolve contract IDs at runtime from versioned deployment artifacts. Keep contract IDs out of backend source and hardcoded defaults.
+- [ ] Demonstrate the backend during and after a real Testnet upgrade, with on-chain evidence of the update.
+- [ ] Implement error handling, bounded retries and idempotency. Publish sanitized evidence of recovery and duplicate suppression.
+- [ ] Document safe Stellar key management and Testnet isolation.
+- [ ] Provide an executable backend with reproducible setup, run and demo instructions.
+- [ ] Publish the code in a public GitHub repository.
+- [ ] Version permitted Caatinga configuration and generated deployment artifacts.
+- [ ] Produce a demonstration video of at most three minutes.
+- [ ] Maintain the Caatinga friction log with observed outcomes.
+
+Review this checklist against the final submission artifacts in Phase 09.
