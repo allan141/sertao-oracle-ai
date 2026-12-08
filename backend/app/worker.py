@@ -188,7 +188,13 @@ class Worker:
             verify_write_window(status)
             operator = status.operators.climate if operation.kind == "indicator" else status.operators.benefits
             args = self.arguments(intent, operation)
-            unsigned = self.chain.prepare(deployment, operation.kind, operator, args, operation.attempts)
+            try:
+                unsigned = self.chain.prepare(deployment, operation.kind, operator, args, operation.attempts)
+            except Problem as exc:
+                if exc.code in ("unexpected_write_executable", "write_simulation_failed"):
+                    self.pin(deployment, self.chain.artifacts.resolve())
+                    self.pin(deployment, self.validate_target(job).deployment)
+                raise
             signed = self.signer.sign(operation.kind, operator, unsigned)
             self.pin(deployment, self.chain.artifacts.resolve())
             current = self.validate_target(job)

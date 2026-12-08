@@ -552,6 +552,21 @@ def test_new_contract_is_not_a_compatible_upgrade(scenario):
     assert s.mock.sends == []
 
 
+def test_wasm_change_during_write_simulation_pauses_without_signing(scenario, monkeypatch):
+    s = scenario
+    enqueue(s)
+
+    def prepare(*args):
+        s.mock.preflight_error = "artifact_stale"
+        raise Problem("unexpected_write_executable")
+
+    monkeypatch.setattr(s.mock, "prepare", prepare)
+    operation = s.worker.run_once().operations[0]
+    assert (operation.state, operation.code, operation.attempts, operation.tx_hash) == (
+        "Pending", "artifact_stale", 0, None)
+    assert not s.mock.sends
+
+
 def test_phase05_migration_preserves_job_and_history(scenario):
     s = scenario
     job = enqueue(s)
