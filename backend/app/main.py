@@ -16,7 +16,13 @@ from fastapi import Path as ApiPath
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.security import APIKeyHeader
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    StringConstraints,
+    ValidationError,
+    field_validator,
+)
 
 from .ai_agent import ExplanationAgent
 from .ai_models import (
@@ -27,7 +33,16 @@ from .ai_models import (
     Language,
 )
 from .artifacts import ArtifactResolver
-from .chain import RPC_URL, TESTNET_PASSPHRASE, ChainIndicator, ChainReader, ChainStatus
+from .automation import request_automation
+from .automation_store import AutomationJob, Beneficiary, EventPage, Queue
+from .chain import (
+    RPC_URL,
+    TESTNET_PASSPHRASE,
+    ChainBenefit,
+    ChainIndicator,
+    ChainReader,
+    ChainStatus,
+)
 from .domain import REGIONS, Problem, Region, Week, evaluate, utc_now
 from .gemini import Gemini
 from .storage import Decision, DecisionPage, Store
@@ -89,12 +104,20 @@ LocalToken = Annotated[str | None, Depends(APIKeyHeader(name="X-Local-Token", au
 PositiveId = Annotated[int, ApiPath(ge=1, le=2_147_483_647)]
 Limit = Annotated[int, Query(ge=1, le=100)]
 Offset = Annotated[int, Query(ge=0, le=10_000)]
+OpaqueId = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
+
+
+class AutomationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    beneficiary_id: OpaqueId
 
 
 def create_app(settings: Settings | None = None, *, transport: httpx.BaseTransport | None = None,
                clock: Callable[[], datetime] = utc_now) -> FastAPI:
     config = settings or Settings.from_env()
     store = Store(config.sqlite_path)
+    queue = Queue(store)
     artifacts = ArtifactResolver(config.artifact_path)
     agent = ExplanationAgent(store, Gemini(config.gemini_key, config.gemini_model))
 
@@ -146,6 +169,22 @@ def create_app(settings: Settings | None = None, *, transport: httpx.BaseTranspo
 
     def authorize_explanation(token: LocalToken):
         require_token(token, "explanation")
+
+    def authorize_automation(token: LocalToken):
+        require_token(token, "automation")
+
+    async def automation_payload(request: Request) -> AutomationRequest:
+        if request.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "application/json":
+            raise Problem("invalid_request", 422)
+        raw = bytearray()
+        async for chunk in request.stream():
+            if len(raw) + len(chunk) > 512:
+                raise Problem("automation_payload_too_large", 413)
+            raw.extend(chunk)
+        try:
+            return AutomationRequest.model_validate_json(raw)
+        except ValidationError as exc:
+            raise Problem("invalid_request", 422) from exc
 
     @app.get("/health")
     def health() -> Health:
@@ -228,6 +267,39 @@ def create_app(settings: Settings | None = None, *, transport: httpx.BaseTranspo
         if week.end > clock().date():
             raise Problem("week_not_closed", 422)
         return audit_read(request, "chain_indicator", lambda: request.app.state.chain.indicator(region.id, week))
+
+    @app.post("/api/v1/blockchain/beneficiaries/{region_id}", dependencies=[Depends(authorize_automation)])
+    def enroll_beneficiary(request: Request, region_id: PositiveId) -> Beneficiary:
+        return queue.enroll(region_id, clock(), request.state.correlation)
+
+    @app.post("/api/v1/decisions/{decision_id}/automation", status_code=202,
+              dependencies=[Depends(authorize_automation)], openapi_extra={
+                  "requestBody": {"required": True, "content": {
+                      "application/json": {"schema": AutomationRequest.model_json_schema()},
+                  }},
+              })
+    def automate(request: Request, decision_id: PositiveId,
+                 payload: Annotated[AutomationRequest, Depends(automation_payload)]) -> AutomationJob:
+        return request_automation(queue, artifacts, decision_id, payload.beneficiary_id, clock(),
+                                  request.state.correlation)
+
+    @app.get("/api/v1/blockchain/automation/{job_id}")
+    def automation_status(job_id: OpaqueId) -> AutomationJob:
+        return queue.job(job_id)
+
+    @app.get("/api/v1/blockchain/automation/{job_id}/history")
+    def automation_history(job_id: OpaqueId, limit: Limit = 20, offset: Offset = 0) -> EventPage:
+        return queue.history(job_id, limit, offset)
+
+    @app.get("/api/v1/blockchain/benefits/{beneficiary_id}")
+    def blockchain_benefit(request: Request, beneficiary_id: OpaqueId, week_start: date) -> ChainBenefit:
+        beneficiary = queue.beneficiary(beneficiary_id)
+        if request.query_params["week_start"] != week_start.isoformat():
+            raise Problem("invalid_request", 422)
+        week = Week(week_start)
+        if week.end > clock().date():
+            raise Problem("week_not_closed", 422)
+        return audit_read(request, "chain_benefit", lambda: request.app.state.chain.benefit(beneficiary.id, week))
 
     return app
 

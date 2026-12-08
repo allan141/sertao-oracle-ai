@@ -4,12 +4,20 @@ from typing import Any, Literal
 
 import httpx
 from pydantic import BaseModel
-from stellar_sdk import Account, Address, Keypair, Network, StrKey, TransactionBuilder, scval, xdr
+from stellar_sdk import (
+    Account,
+    Address,
+    Keypair,
+    Network,
+    StrKey,
+    TransactionBuilder,
+    scval,
+    xdr,
+)
 
 from .artifacts import ArtifactResolver, Deployment
 from .domain import Problem, Risk, Week
 from .transport import RemoteFailure, request_json
-
 
 RPC_URL = "https://soroban-testnet.stellar.org"
 TESTNET_PASSPHRASE = Network.TESTNET_NETWORK_PASSPHRASE
@@ -45,6 +53,30 @@ class ChainIndicator(BaseModel):
     indicator: OnChainIndicator | None
 
 
+class OnChainBenefit(BaseModel):
+    region_id: int
+    amount: int
+    policy_version: int
+
+
+class ChainBenefit(BaseModel):
+    deployment: Deployment
+    state: Literal["present", "absent"]
+    benefit: OnChainBenefit | None
+
+
+def period_arg(week: Week) -> xdr.SCVal:
+    return scval.to_struct({"start_day": scval.to_uint32(week.start_day), "end_day": scval.to_uint32(week.end_day)})
+
+
+def indicator_key(region_id: int, week: Week) -> xdr.SCVal:
+    return scval.to_struct({"region_id": scval.to_uint32(region_id), "period": period_arg(week)})
+
+
+def benefit_key(beneficiary_id: str, week: Week) -> xdr.SCVal:
+    return scval.to_struct({"beneficiary_id": scval.to_bytes(bytes.fromhex(beneficiary_id)), "period": period_arg(week)})
+
+
 @dataclass(frozen=True)
 class ActiveContract:
     deployment: Deployment
@@ -70,6 +102,9 @@ class ChainReader:
     def rpc(self, method: str, **params: Any) -> dict:
         if method not in ("getNetwork", "getLedgerEntries", "simulateTransaction"):
             raise ValueError("RPC method is outside the read-only interface")
+        return self._rpc(method, **params)
+
+    def _rpc(self, method: str, **params: Any) -> dict:
         request_id = next(self.request_ids)
         try:
             _, response = request_json(self.client, "POST", RPC_URL, max_bytes=512 * 1024,
@@ -132,10 +167,13 @@ class ChainReader:
             raise Problem("contract_instance_archived")
         try:
             data = xdr.LedgerEntryData.from_xdr(instance["xdr"]).contract_data
-            entry = data.val.instance
+            entry = data.val.instance if data else None
+            if entry is None or entry.executable.wasm_hash is None or entry.storage is None:
+                raise ValueError("invalid contract instance")
             code = entry.executable.wasm_hash.hash.hex()
-            storage = {tuple(scval.to_native(item.key)): item.val for item in entry.storage.sc_map}
-            source = public_account(scval.to_native(storage[("Admin",)]))
+            admin_key = scval.to_vec([scval.to_symbol("Admin")])
+            admin_value, = (item.val for item in entry.storage.sc_map if item.key == admin_key)
+            source = public_account(scval.to_native(admin_value))
         except (KeyError, ValueError, TypeError, AttributeError, EOFError) as exc:
             raise Problem("rpc_decode_error") from exc
         if code != deployment.wasm_hash:
@@ -160,7 +198,7 @@ class ChainReader:
 
     def simulate(self, deployment: Deployment, source: str, method: str,
                  arguments: list[xdr.SCVal] | None = None) -> xdr.SCVal:
-        if method not in ("version", "get_admin", "get_operators", "get_indicator"):
+        if method not in ("version", "get_admin", "get_operators", "get_indicator", "get_benefit"):
             raise ValueError("contract method is outside the read-only interface")
         unsigned = (TransactionBuilder(Account(source, 0), TESTNET_PASSPHRASE, base_fee=100)
                     .append_invoke_contract_function_op(deployment.contract_id, method, arguments)
@@ -199,7 +237,7 @@ class ChainReader:
             operators = scval.to_native(operators_xdr)
         except (ValueError, TypeError, AttributeError) as exc:
             raise Problem("rpc_decode_error") from exc
-        if version_xdr.type != xdr.SCValType.SCV_U32 or version != 1:
+        if version_xdr.type != xdr.SCValType.SCV_U32 or not isinstance(version, int) or version != 1:
             raise Problem("contract_version_incompatible")
         if not isinstance(operators, dict) or set(operators) != {"climate", "benefits"}:
             raise Problem("rpc_decode_error")
@@ -213,10 +251,7 @@ class ChainReader:
 
     def indicator(self, region_id: int, week: Week) -> ChainIndicator:
         active = self.active_contract()
-        key = scval.to_struct({"region_id": scval.to_uint32(region_id),
-                               "period": scval.to_struct({"start_day": scval.to_uint32(week.start_day),
-                                                        "end_day": scval.to_uint32(week.end_day)})})
-        result = self.simulate(active.deployment, active.source, "get_indicator", [key])
+        result = self.simulate(active.deployment, active.source, "get_indicator", [indicator_key(region_id, week)])
         self.ensure_revision(active)
         if result.type == xdr.SCValType.SCV_VOID:
             return ChainIndicator(deployment=active.deployment, state="absent", indicator=None)
@@ -237,3 +272,21 @@ class ChainReader:
         record["evidence_ref"] = evidence.hex()
         record["risk"] = risk[0]
         return ChainIndicator(deployment=active.deployment, state="present", indicator=OnChainIndicator(**record))
+
+    def benefit(self, beneficiary_id: str, week: Week) -> ChainBenefit:
+        active = self.active_contract()
+        result = self.simulate(active.deployment, active.source, "get_benefit", [benefit_key(beneficiary_id, week)])
+        self.ensure_revision(active)
+        if result.type == xdr.SCValType.SCV_VOID:
+            return ChainBenefit(deployment=active.deployment, state="absent", benefit=None)
+        try:
+            record = scval.to_native(result)
+        except (ValueError, TypeError, AttributeError, EOFError) as exc:
+            raise Problem("rpc_decode_error") from exc
+        if (not isinstance(record, dict) or set(record) != {"region_id", "amount", "policy_version"}
+                or any(type(value) is not int for value in record.values())
+                or not 1 <= record["region_id"] <= 2**32 - 1
+                or not 1 <= record["amount"] <= 1_000_000
+                or not 1 <= record["policy_version"] <= 2**32 - 1):
+            raise Problem("rpc_decode_error")
+        return ChainBenefit(deployment=active.deployment, state="present", benefit=OnChainBenefit(**record))

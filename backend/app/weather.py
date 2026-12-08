@@ -1,9 +1,9 @@
+import json
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from hashlib import sha256
-import json
 from time import sleep
 
 import httpx
@@ -11,7 +11,6 @@ from pydantic import BaseModel
 
 from .domain import Observation, Problem, Region, Week
 from .transport import RemoteFailure, request_json
-
 
 ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
 DATASET = "era5"
@@ -52,10 +51,11 @@ def canonical_decimal(value: Decimal) -> str:
 
 
 def checked_number(value: object, low: int, high: int) -> Decimal:
-    if type(value) not in (Decimal, int):
+    if type(value) is not Decimal and type(value) is not int:
         raise Problem("weather_invalid_number")
     number = Decimal(value)
-    if not number.is_finite() or not low <= number <= high or number.as_tuple().exponent < -12:
+    exponent = number.as_tuple().exponent
+    if not isinstance(exponent, int) or not low <= number <= high or exponent < -12:
         raise Problem("weather_invalid_number")
     return number
 

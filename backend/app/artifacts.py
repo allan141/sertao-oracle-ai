@@ -3,12 +3,18 @@ from pathlib import Path
 from threading import Lock
 from typing import Annotated
 
-from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    AfterValidator,
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    model_validator,
+)
 from stellar_sdk import StrKey
 
 from .domain import Problem
 from .transport import decode_json
-
 
 WasmHash = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 MAX_ARTIFACT_BYTES = 256 * 1024
@@ -71,6 +77,12 @@ class Deployment(BaseModel):
     revision: str
     history: tuple[HistoricalDeployment, ...]
     recorded_admin: str | None = Field(default=None, exclude=True)
+    recorded_climate: str | None = Field(default=None, exclude=True)
+    recorded_benefits: str | None = Field(default=None, exclude=True)
+
+
+def account_field(value: object) -> str | None:
+    return value if isinstance(value, str) and StrKey.is_valid_ed25519_public_key(value) else None
 
 
 class ArtifactResolver:
@@ -109,8 +121,15 @@ class ArtifactResolver:
             if contract is None:
                 raise Problem("artifact_contract_missing")
             admin = contract.resolvedDeployArgs.get("admin")
+            encoded_roles = contract.resolvedDeployArgs.get("operators")
+            try:
+                roles = decode_json(encoded_roles.encode()) if isinstance(encoded_roles, str) else {}
+            except (ValueError, ArithmeticError, RecursionError) as exc:
+                raise Problem("artifact_invalid_operators") from exc
             self._valid = Deployment(contract_id=contract.contractId, wasm_hash=contract.wasmHash,
                                      deployed_at=contract.deployedAt, schema_version=artifact.version,
                                      revision=revision, history=contract.history,
-                                     recorded_admin=admin if isinstance(admin, str) and StrKey.is_valid_ed25519_public_key(admin) else None)
+                                     recorded_admin=account_field(admin),
+                                     recorded_climate=account_field(roles.get("climate")),
+                                     recorded_benefits=account_field(roles.get("benefits")))
             return self._valid
