@@ -65,7 +65,7 @@ class CliSigner:
                 [str(path), "--quiet", "--no-cache", "--config-dir", str(self.config_dir.resolve()), *arguments],
                 input=unsigned, text=True, encoding="ascii", errors="replace", capture_output=True,
                 timeout=12, check=False, env=child_env, cwd=self.config_dir.resolve(),
-                creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         except (OSError, subprocess.TimeoutExpired) as exc:
             raise Problem("operator_signer_unavailable") from exc
         if result.returncode or len(result.stdout) > 128 * 1024:
