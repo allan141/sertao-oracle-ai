@@ -187,6 +187,10 @@ class Store:
                              "ORDER BY week_start DESC, last_observed_at DESC, id DESC LIMIT 1", (region_id,)).fetchone()
             return self._decision(row) if row else None
 
+    def status_counts(self) -> dict[Status, int]:
+        with self.connection() as db:
+            return dict(db.execute("SELECT status, count(*) FROM decisions GROUP BY status").fetchall())
+
     def history(self, limit: int, offset: int, region_id: int | None = None) -> DecisionPage:
         query = SELECT_DECISIONS
         args: tuple[int, ...] = ()

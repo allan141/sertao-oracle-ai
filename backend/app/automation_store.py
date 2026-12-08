@@ -140,6 +140,19 @@ class EventPage(BaseModel):
     next_offset: int | None
 
 
+class AutomationListItem(AutomationJob):
+    region_id: int
+
+
+class AutomationPage(BaseModel):
+    items: list[AutomationListItem]
+    limit: int
+    offset: int
+    next_offset: int | None
+    confirmed_benefits: int
+    last_activity: AutomationEvent | None
+
+
 @dataclass(frozen=True)
 class Lease:
     job_id: str
@@ -224,6 +237,32 @@ class Queue:
                               (job_id, limit + 1, offset)).fetchall()
         return EventPage(items=[AutomationEvent.model_validate(dict(row)) for row in rows[:limit]],
                          next_offset=offset + limit if len(rows) > limit else None)
+
+    def page(self, limit: int, offset: int, decision_id: int | None = None) -> AutomationPage:
+        with self.store.connection() as db:
+            db.execute("BEGIN")
+            jobs = db.execute("""SELECT j.*, d.region_id FROM automation_jobs j
+                                 JOIN decisions d ON d.id = j.decision_id
+                                 WHERE (? IS NULL OR j.decision_id = ?)
+                                 ORDER BY j.created_at DESC, j.id DESC LIMIT ? OFFSET ?""",
+                              (decision_id, decision_id, limit + 1, offset)).fetchall()
+            counts = db.execute("""SELECT count(*) FROM automation_operations
+                                  WHERE kind = 'benefit' AND state IN ('Confirmed', 'Reconciled')""").fetchone()[0]
+            recent = db.execute("""SELECT * FROM automation_events WHERE state IN ('Confirmed', 'Reconciled')
+                                   ORDER BY id DESC LIMIT 1""").fetchone()
+            operations: dict[str, list[dict]] = {job["id"]: [] for job in jobs[:limit]}
+            if operations:
+                placeholders = ", ".join("?" for _ in operations)
+                rows = db.execute(f"""SELECT * FROM automation_operations WHERE job_id IN ({placeholders})
+                                      ORDER BY kind DESC""", tuple(operations)).fetchall()
+                for row in rows:
+                    operations[row["job_id"]].append(dict(row))
+        return AutomationPage(
+            items=[AutomationListItem.model_validate(dict(job) | {"operations": operations[job["id"]]})
+                   for job in jobs[:limit]],
+            limit=limit, offset=offset, next_offset=offset + limit if len(jobs) > limit else None,
+            confirmed_benefits=counts, last_activity=AutomationEvent.model_validate(dict(recent)) if recent else None,
+        )
 
     def claim(self, now: datetime, review_job: str | None = None) -> Lease | None:
         at = now.timestamp()

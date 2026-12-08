@@ -34,7 +34,13 @@ from .ai_models import (
 )
 from .artifacts import ArtifactResolver
 from .automation import request_automation
-from .automation_store import AutomationJob, Beneficiary, EventPage, Queue
+from .automation_store import (
+    AutomationJob,
+    AutomationPage,
+    Beneficiary,
+    EventPage,
+    Queue,
+)
 from .chain import (
     RPC_URL,
     TESTNET_PASSPHRASE,
@@ -43,6 +49,7 @@ from .chain import (
     ChainReader,
     ChainStatus,
 )
+from .dashboard import install_dashboard
 from .domain import REGIONS, Problem, Region, Week, evaluate, utc_now
 from .gemini import Gemini
 from .storage import Decision, DecisionPage, Store
@@ -131,6 +138,8 @@ def create_app(settings: Settings | None = None, *, transport: httpx.BaseTranspo
             yield
 
     app = FastAPI(title="Sertão Oracle AI", version="0.4.0", lifespan=lifespan)
+    install_dashboard(app, store, model=config.gemini_model, gemini_configured=bool(config.gemini_key),
+                      explanation_actions=bool(config.token))
 
     @app.middleware("http")
     async def correlate(request: Request, call_next):
@@ -286,6 +295,11 @@ def create_app(settings: Settings | None = None, *, transport: httpx.BaseTranspo
     @app.get("/api/v1/blockchain/automation/{job_id}")
     def automation_status(job_id: OpaqueId) -> AutomationJob:
         return queue.job(job_id)
+
+    @app.get("/api/v1/blockchain/automation")
+    def automation_jobs(limit: Limit = 20, offset: Offset = 0,
+                        decision_id: Annotated[int | None, Query(ge=1, le=2_147_483_647)] = None) -> AutomationPage:
+        return queue.page(limit, offset, decision_id)
 
     @app.get("/api/v1/blockchain/automation/{job_id}/history")
     def automation_history(job_id: OpaqueId, limit: Limit = 20, offset: Offset = 0) -> EventPage:
