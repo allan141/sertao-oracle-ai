@@ -585,3 +585,75 @@ def test_phase05_migration_preserves_job_and_history(scenario):
     fields = {"execution_revision", "execution_wasm_hash"}
     assert [event.model_dump(exclude=fields) for event in s.queue.history(job.id, 100, 0).items] == [
         event.model_dump(exclude=fields) for event in history]
+
+
+def test_worker_pauses_on_unreadable_revision_and_recovers_original_job(scenario):
+    s = scenario
+    job = enqueue(s)
+    original = s.artifact_path.read_bytes()
+    s.artifact_path.write_text("{", encoding="utf-8")
+    state = s.worker.run_once().operations[0]
+    assert (state.state, state.code, state.attempts) == ("Pending", "artifact_invalid", 0)
+    assert not s.mock.sends
+    s.artifact_path.write_bytes(original)
+    s.time[0] += timedelta(seconds=60)
+    assert s.worker.run_once().id == job.id
+    assert len(s.mock.sends) == 2
+
+
+def test_program_scope_applies_to_jobs_before_first_submission(scenario, artifact):
+    s = scenario
+    job = enqueue(s)
+    worker = Worker(s.queue, s.mock, s.mock, lambda: s.time[0], lambda _: None,
+                    program_contract=artifact["networks"]["testnet"]["contracts"]["climate"]["contractId"])
+    assert worker.program_contract == job.contract_id
+    from stellar_sdk import StrKey
+
+    worker.program_contract = StrKey.encode_contract(bytes([91]) * 32)
+    assert worker.run_once().operations[0].code == "program_contract_mismatch"
+    assert not s.mock.sends
+
+
+def test_sqlite_backup_restores_wal_with_decision_beneficiary_and_receipts(scenario, tmp_path):
+    s = scenario
+    with s.store.connection() as earlier:
+        earlier.execute("BEGIN")
+        assert earlier.execute("SELECT count(*) FROM automation_jobs").fetchone()[0] == 0
+        job = enqueue(s)
+        written = s.worker.run_once()
+        assert written is not None
+        assert earlier.execute("SELECT count(*) FROM automation_jobs").fetchone()[0] == 0
+        wal = s.store.path.with_name(s.store.path.name + "-wal")
+        assert wal.stat().st_size > 32
+        restored = Store(tmp_path / "restored.sqlite3")
+        with s.store.connection() as source, restored.connection() as copy:
+            source.backup(copy)
+            assert copy.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+            assert not copy.execute("PRAGMA foreign_key_check").fetchall()
+            assert copy.execute("SELECT raw FROM snapshots").fetchone()[0] == s.raw
+
+    restored.initialize()
+    queue = Queue(restored)
+    assert restored.decision(s.decision.id) == s.decision
+    assert queue.beneficiary(s.beneficiary.id) == s.beneficiary
+    assert queue.job(job.id) == written
+    assert queue.history(job.id, 100, 0) == s.queue.history(job.id, 100, 0)
+    restarted = Worker(queue, s.mock, s.mock, lambda: s.time[0], lambda _: None)
+    assert restarted.run_once() is None
+    assert len(s.mock.sends) == 2
+
+
+def test_policy_definition_cannot_change_without_a_version(scenario):
+    s = scenario
+    with s.store.connection() as db:
+        original = db.execute("SELECT definition FROM policies WHERE version = 1").fetchone()[0]
+        policy = json.loads(original)
+        policy["severe_max_rain_mm"] = "100"
+        db.execute("UPDATE policies SET definition = ? WHERE version = 1", (json.dumps(policy),))
+    with pytest.raises(RuntimeError, match="without a version increase"):
+        s.store.initialize()
+    with s.store.connection() as db:
+        assert db.execute("SELECT raw FROM snapshots").fetchone()[0] == s.raw
+        db.execute("UPDATE policies SET definition = ? WHERE version = 1", (original,))
+    s.store.initialize()
+    assert s.store.decision(s.decision.id) == s.decision

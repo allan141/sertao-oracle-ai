@@ -1,6 +1,6 @@
+import json
 from datetime import date
 from decimal import Decimal
-import json
 
 import httpx
 import pytest
@@ -60,6 +60,7 @@ def test_canonical_week_epoch_and_maturity():
 @pytest.mark.parametrize(("mutation", "error"), [
     (lambda body: body["daily"]["time"].pop(), "weather_incomplete"),
     (lambda body: body["daily"]["time"].__setitem__(0, "2024-12-30"), "weather_incomplete"),
+    (lambda body: body["daily"]["time"].__setitem__(1, body["daily"]["time"][0]), "weather_incomplete"),
     (lambda body: body["daily"]["precipitation_sum"].__setitem__(0, None), "weather_incomplete"),
     (lambda body: body["daily"]["precipitation_sum"].__setitem__(0, -1), "weather_invalid_number"),
     (lambda body: body["daily"]["temperature_2m_mean"].__setitem__(0, 50), "weather_inconsistent_temperature"),
@@ -82,11 +83,13 @@ def test_rejects_nonfinite_and_ambiguous_json(bad):
 
 @pytest.mark.parametrize(("kind", "requests", "error"), [
     ("timeout", 3, "weather_timeout"),
+    ("network", 3, "weather_transport_error"),
     ("429", 3, "weather_http_error"),
     ("400", 1, "weather_http_error"),
     ("content_type", 1, "weather_content_type"),
     ("size", 1, "weather_response_too_large"),
     ("syntax", 1, "weather_invalid_json"),
+    ("truncated", 1, "weather_invalid_json"),
 ])
 def test_bounded_retry_and_payloads(region, week, clock, monkeypatch, kind, requests, error):
     calls = []
@@ -99,10 +102,14 @@ def test_bounded_retry_and_payloads(region, week, clock, monkeypatch, kind, requ
         assert request.url.params["end_date"] == "2025-01-12"
         if kind == "timeout":
             raise httpx.ReadTimeout("mock")
+        if kind == "network":
+            raise httpx.ConnectError("mock")
         if kind in ("429", "400"):
             return httpx.Response(int(kind))
         if kind == "content_type":
             return httpx.Response(200, text="{}", headers={"content-type": "text/html"})
+        if kind == "truncated":
+            return httpx.Response(200, content=b'{"daily":', headers={"content-type": "application/json"})
         return httpx.Response(200, content=b"x" * (65_537 if kind == "size" else 1),
                               headers={"content-type": "application/json"})
 

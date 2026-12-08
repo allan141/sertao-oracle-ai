@@ -29,7 +29,7 @@ def reject_constant(_: str) -> None:
 def decode_json(raw: bytes) -> dict[str, Any]:
     value = json.loads(raw, parse_float=Decimal, parse_constant=reject_constant, object_pairs_hook=unique_object)
     if not isinstance(value, dict):
-        raise ValueError("expected JSON object")
+        raise json.JSONDecodeError("expected JSON object", "", 0)
     return value
 
 

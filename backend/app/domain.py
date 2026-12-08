@@ -70,12 +70,12 @@ class Policy(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     version: int = 1
-    dry_below_mm: Decimal = Decimal("1")
-    severe_max_rain_mm: Decimal = Decimal("2")
+    dry_below_mm: Decimal = Decimal(1)
+    severe_max_rain_mm: Decimal = Decimal(2)
     severe_min_dry_days: int = 7
-    high_max_rain_mm: Decimal = Decimal("5")
+    high_max_rain_mm: Decimal = Decimal(5)
     high_min_dry_days: int = 5
-    moderate_max_rain_mm: Decimal = Decimal("15")
+    moderate_max_rain_mm: Decimal = Decimal(15)
     moderate_min_dry_days: int = 3
 
 

@@ -1,10 +1,12 @@
 import hmac
 import re
 import sqlite3
+from asyncio import Semaphore, timeout
 from collections.abc import Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import date, datetime
+from decimal import DecimalException
 from os import getenv
 from pathlib import Path
 from typing import Annotated
@@ -53,9 +55,18 @@ from .dashboard import install_dashboard
 from .domain import REGIONS, Problem, Region, Week, evaluate, utc_now
 from .gemini import Gemini
 from .storage import Decision, DecisionPage, Store
+from .transport import decode_json
 from .weather import collect
 
 ROOT = Path(__file__).resolve().parents[2]
+MAX_JSON_BYTES = 512
+MAX_POSTS = 4
+MAX_CHAIN_READS = 4
+RPC_READ_PATHS = ("/api/v1/blockchain/status", "/api/v1/blockchain/indicators/", "/api/v1/blockchain/benefits/")
+
+
+def valid_token(token: str) -> bool:
+    return re.fullmatch(r"[!-~]{24,512}", token) is not None
 
 
 @dataclass(frozen=True)
@@ -67,8 +78,8 @@ class Settings:
     gemini_model: str = DEFAULT_MODEL
 
     def __post_init__(self):
-        if self.token and len(self.token.encode()) < 24:
-            raise ValueError("BACKEND_LOCAL_TOKEN must have at least 24 bytes")
+        if self.token and not valid_token(self.token):
+            raise ValueError("BACKEND_LOCAL_TOKEN must have 24 to 512 visible ASCII characters")
 
     @classmethod
     def from_env(cls):
@@ -120,6 +131,35 @@ class AutomationRequest(BaseModel):
     beneficiary_id: OpaqueId
 
 
+def bounded_payload[Model: BaseModel](model: type[Model], operation: str, authorize: Callable):
+    async def read(request: Request, _: Annotated[None, Depends(authorize)]) -> Model:
+        media_type = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
+        if media_type != "application/json":
+            raise Problem("invalid_request", 422)
+        size_error = Problem(f"{operation}_payload_too_large", 413)
+        size = request.headers.get("content-length")
+        if size and size.isascii() and size.isdecimal() and (len(size) > 8 or int(size) > MAX_JSON_BYTES):
+            raise size_error
+        raw = bytearray()
+        try:
+            async with timeout(5):
+                async for chunk in request.stream():
+                    if len(raw) + len(chunk) > MAX_JSON_BYTES:
+                        raise size_error
+                    raw.extend(chunk)
+        except TimeoutError as exc:
+            raise Problem("request_body_timeout", 408) from exc
+        try:
+            return model.model_validate(decode_json(bytes(raw)))
+        except (ValueError, DecimalException, RecursionError) as exc:
+            raise Problem("invalid_request", 422) from exc
+    return read
+
+
+def json_body(model: type[BaseModel]) -> dict:
+    return {"requestBody": {"required": True, "content": {"application/json": {"schema": model.model_json_schema()}}}}
+
+
 def create_app(settings: Settings | None = None, *, transport: httpx.BaseTransport | None = None,
                clock: Callable[[], datetime] = utc_now) -> FastAPI:
     config = settings or Settings.from_env()
@@ -131,6 +171,8 @@ def create_app(settings: Settings | None = None, *, transport: httpx.BaseTranspo
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         store.initialize()
+        app.state.post_slots = Semaphore(MAX_POSTS)
+        app.state.chain_slots = Semaphore(MAX_CHAIN_READS)
         with httpx.Client(transport=transport, timeout=4, follow_redirects=False, trust_env=False,
                           limits=httpx.Limits(max_connections=8, max_keepalive_connections=4)) as client:
             app.state.client = client
@@ -144,7 +186,19 @@ def create_app(settings: Settings | None = None, *, transport: httpx.BaseTranspo
     @app.middleware("http")
     async def correlate(request: Request, call_next):
         request.state.correlation = uuid4().hex
-        response = await call_next(request)
+        slots = None
+        if request.method == "POST":
+            slots = request.app.state.post_slots
+        elif request.method == "GET" and request.url.path.startswith(RPC_READ_PATHS):
+            slots = request.app.state.chain_slots
+        if slots is None:
+            response = await call_next(request)
+        elif slots.locked():
+            response = await report_problem(request, Problem("local_capacity_exceeded", 429))
+            response.headers["Retry-After"] = "1"
+        else:
+            async with slots:
+                response = await call_next(request)
         response.headers["X-Request-ID"] = request.state.correlation
         return response
 
@@ -162,38 +216,35 @@ def create_app(settings: Settings | None = None, *, transport: httpx.BaseTranspo
         del exc
         return await report_problem(request, Problem("database_unavailable"))
 
+    @app.exception_handler(ValidationError)
+    async def report_invalid_persisted_data(request: Request, exc: ValidationError):
+        del exc
+        return await report_problem(request, Problem("stored_data_invalid"))
+
     def region_or_404(region_id: int) -> Region:
         if region_id not in REGIONS:
             raise Problem("unknown_region", 404)
         return REGIONS[region_id]
 
-    def require_token(token: str | None, operation: str):
+    def require_token(request: Request, token: str | None, operation: str) -> None:
         if not config.token:
             raise Problem(f"{operation}_disabled", 503)
-        if not token or not hmac.compare_digest(token.encode(), config.token.encode()):
+        if (not token or not valid_token(token) or len(request.headers.getlist("x-local-token")) != 1
+                or not hmac.compare_digest(token, config.token)):
             raise Problem(f"{operation}_unauthorized", 401)
 
-    def authorize(token: LocalToken):
-        require_token(token, "analysis")
+    def authorize(request: Request, token: LocalToken) -> None:
+        require_token(request, token, "analysis")
 
-    def authorize_explanation(token: LocalToken):
-        require_token(token, "explanation")
+    def authorize_explanation(request: Request, token: LocalToken) -> None:
+        require_token(request, token, "explanation")
 
-    def authorize_automation(token: LocalToken):
-        require_token(token, "automation")
+    def authorize_automation(request: Request, token: LocalToken) -> None:
+        require_token(request, token, "automation")
 
-    async def automation_payload(request: Request) -> AutomationRequest:
-        if request.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "application/json":
-            raise Problem("invalid_request", 422)
-        raw = bytearray()
-        async for chunk in request.stream():
-            if len(raw) + len(chunk) > 512:
-                raise Problem("automation_payload_too_large", 413)
-            raw.extend(chunk)
-        try:
-            return AutomationRequest.model_validate_json(raw)
-        except ValidationError as exc:
-            raise Problem("invalid_request", 422) from exc
+    analyze_payload = bounded_payload(Analyze, "analysis", authorize)
+    explain_payload = bounded_payload(ExplainRequest, "explanation", authorize_explanation)
+    automation_payload = bounded_payload(AutomationRequest, "automation", authorize_automation)
 
     @app.get("/health")
     def health() -> Health:
@@ -218,8 +269,9 @@ def create_app(settings: Settings | None = None, *, transport: httpx.BaseTranspo
     def region_history(region_id: PositiveId, limit: Limit = 20, offset: Offset = 0) -> DecisionPage:
         return store.history(limit, offset, region_or_404(region_id).id)
 
-    @app.post("/api/v1/climate/regions/{region_id}/analyze", dependencies=[Depends(authorize)])
-    def analyze(request: Request, region_id: PositiveId, payload: Analyze) -> Decision:
+    @app.post("/api/v1/climate/regions/{region_id}/analyze", openapi_extra=json_body(Analyze))
+    def analyze(request: Request, region_id: PositiveId,
+                payload: Annotated[Analyze, Depends(analyze_payload)]) -> Decision:
         region = region_or_404(region_id)
         week = Week(payload.week_start)
         correlation = request.state.correlation
@@ -244,8 +296,9 @@ def create_app(settings: Settings | None = None, *, transport: httpx.BaseTranspo
             raise Problem("decision_not_found", 404)
         return stored
 
-    @app.post("/api/v1/decisions/{decision_id}/explain", dependencies=[Depends(authorize_explanation)])
-    def explain_decision(request: Request, decision_id: PositiveId, payload: ExplainRequest) -> Explanation:
+    @app.post("/api/v1/decisions/{decision_id}/explain", openapi_extra=json_body(ExplainRequest))
+    def explain_decision(request: Request, decision_id: PositiveId,
+                         payload: Annotated[ExplainRequest, Depends(explain_payload)]) -> Explanation:
         return agent.explain(decision(decision_id), payload.language, request.state.correlation)
 
     @app.get("/api/v1/decisions/{decision_id}/explanations")
@@ -281,12 +334,7 @@ def create_app(settings: Settings | None = None, *, transport: httpx.BaseTranspo
     def enroll_beneficiary(request: Request, region_id: PositiveId) -> Beneficiary:
         return queue.enroll(region_id, clock(), request.state.correlation)
 
-    @app.post("/api/v1/decisions/{decision_id}/automation", status_code=202,
-              dependencies=[Depends(authorize_automation)], openapi_extra={
-                  "requestBody": {"required": True, "content": {
-                      "application/json": {"schema": AutomationRequest.model_json_schema()},
-                  }},
-              })
+    @app.post("/api/v1/decisions/{decision_id}/automation", status_code=202, openapi_extra=json_body(AutomationRequest))
     def automate(request: Request, decision_id: PositiveId,
                  payload: Annotated[AutomationRequest, Depends(automation_payload)]) -> AutomationJob:
         return request_automation(queue, artifacts, decision_id, payload.beneficiary_id, clock(),

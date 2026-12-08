@@ -26,6 +26,20 @@ def validate_contract_strkey(value: str) -> str:
     return value
 
 
+def published_program_contract() -> str:
+    path = Path(__file__).resolve().parents[2] / "deployments" / "testnet-climate-v1.json"
+    try:
+        deployment = decode_json(path.read_bytes())
+        if deployment.get("network") != "testnet" or deployment.get("contractName") != "climate":
+            raise ValueError("unexpected program deployment")
+        contract_id = deployment["contractId"]
+        if not isinstance(contract_id, str):
+            raise TypeError("invalid program contract ID")
+        return validate_contract_strkey(contract_id)
+    except (OSError, KeyError, ValueError, TypeError, ArithmeticError, RecursionError) as exc:
+        raise Problem("program_contract_unavailable") from exc
+
+
 ContractId = Annotated[str, AfterValidator(validate_contract_strkey)]
 
 

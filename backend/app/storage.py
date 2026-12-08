@@ -9,7 +9,7 @@ from pydantic import BaseModel
 
 from .ai_store import SCHEMA_V2
 from .automation_store import SCHEMA_V3, SCHEMA_V4
-from .domain import POLICY, REGIONS, Metrics, Policy, Status, Week, utc_now
+from .domain import POLICY, REGIONS, Metrics, Policy, Problem, Status, Week, utc_now
 from .weather import Evidence, Snapshot
 
 
@@ -133,13 +133,16 @@ class Store:
     @staticmethod
     def _decision(row: sqlite3.Row) -> Decision:
         # The persisted civil date is the canonical key; UTC Unix bounds are derived from it.
-        week = Week(date.fromisoformat(row["week_start"]))
-        return Decision(id=row["id"], region_id=row["region_id"], week_start=week.start, end_exclusive=week.end,
-                        start_day=week.start_day, end_day=week.end_day, policy_version=row["policy_version"],
-                        status=row["status"], reasons=json.loads(row["reasons"]),
-                        metrics=Metrics.model_validate_json(row["metrics"]) if row["metrics"] else None,
-                        evidence=Evidence.model_validate_json(row["evidence"]) if row["evidence"] else None,
-                        created_at=row["created_at"])
+        try:
+            week = Week(date.fromisoformat(row["week_start"]))
+            return Decision(id=row["id"], region_id=row["region_id"], week_start=week.start, end_exclusive=week.end,
+                            start_day=week.start_day, end_day=week.end_day, policy_version=row["policy_version"],
+                            status=row["status"], reasons=json.loads(row["reasons"]),
+                            metrics=Metrics.model_validate_json(row["metrics"]) if row["metrics"] else None,
+                            evidence=Evidence.model_validate_json(row["evidence"]) if row["evidence"] else None,
+                            created_at=row["created_at"])
+        except (ValueError, TypeError, Problem) as exc:
+            raise Problem("stored_data_invalid") from exc
 
     def record(self, region_id: int, week: Week, status: Status, reasons: list[str], correlation: str,
                *, metrics: Metrics | None = None, snapshot: Snapshot | None = None) -> Decision:

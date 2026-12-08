@@ -10,7 +10,7 @@ from time import sleep
 import httpx
 from stellar_sdk import scval, xdr
 
-from .artifacts import ArtifactResolver, Deployment
+from .artifacts import ArtifactResolver, Deployment, published_program_contract
 from .automation import expected_benefit, validate_decision
 from .automation_store import (
     MAX_ATTEMPTS,
@@ -37,6 +37,7 @@ TRANSIENT = {"rpc_timeout", "rpc_transport_error", "rpc_http_error", "rpc_error"
 UPGRADE_PAUSES = {
     "artifact_stale", "artifact_ahead_of_contract", "artifact_changed_during_read",
     "artifact_changed_during_operation", "contract_ttl_too_close",
+    "artifact_missing", "artifact_unreadable", "artifact_invalid",
 }
 MAX_RECONCILIATIONS = 5
 
@@ -52,12 +53,14 @@ class Intent:
 
 class Worker:
     def __init__(self, queue: Queue, chain: StellarWriter, signer: CliSigner,
-                 clock: Callable[[], datetime] = utc_now, wait: Callable[[float], None] = sleep):
+                 clock: Callable[[], datetime] = utc_now, wait: Callable[[float], None] = sleep,
+                 *, program_contract: str | None = None):
         self.queue = queue
         self.chain = chain
         self.signer = signer
         self.clock = clock
         self.wait = wait
+        self.program_contract = program_contract
 
     def update(self, lease: Lease, operation: Operation, **fields) -> Operation:
         updated = operation.model_copy(update=fields)
@@ -90,6 +93,8 @@ class Worker:
 
     def validate_target(self, job: AutomationJob) -> ChainStatus:
         deployment = self.chain.artifacts.resolve()
+        if self.program_contract is not None and deployment.contract_id != self.program_contract:
+            raise Problem("program_contract_mismatch")
         original = (deployment.revision, deployment.wasm_hash) == (job.artifact_revision, job.wasm_hash)
         if (deployment.contract_id != job.contract_id
                 or (not original and not deployment.upgraded_from(job.wasm_hash))):
@@ -278,7 +283,8 @@ def main() -> None:
         artifacts = ArtifactResolver(config.artifact_path)
         with httpx.Client(timeout=4, follow_redirects=False, trust_env=False,
                           limits=httpx.Limits(max_connections=2, max_keepalive_connections=2)) as client:
-            worker = Worker(Queue(store), StellarWriter(client, artifacts), CliSigner.from_env())
+            worker = Worker(Queue(store), StellarWriter(client, artifacts), CliSigner.from_env(),
+                            program_contract=published_program_contract())
             while True:
                 for _ in range(1 if args.reconcile else args.limit):
                     result = worker.run_once(args.reconcile)

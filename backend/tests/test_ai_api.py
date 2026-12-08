@@ -34,8 +34,10 @@ async def test_local_api_protection_bilingual_history_and_no_blockchain(tmp_path
         prefix = f"/api/v1/decisions/{decision['id']}"
         assert (await client.get(f"{prefix}/explanations")).json()["items"] == []
         assert (await client.post(f"{prefix}/explain", json={})).status_code == 401
-        for body in ({"language": "pt"}, {"language": "en", "prompt": "x" * 2000}):
+        for body in ({"language": "pt"}, {"language": "en", "prompt": "fixture"}):
             assert (await client.post(f"{prefix}/explain", headers=headers, json=body)).status_code == 422
+        oversized = await client.post(f"{prefix}/explain", headers=headers, json={"language": "en", "prompt": "x" * 2000})
+        assert oversized.status_code == 413 and oversized.json()["detail"]["code"] == "explanation_payload_too_large"
         assert (await client.post("/api/v1/decisions/999/explain", headers=headers, json={})).status_code == 404
         first = await client.post(f"{prefix}/explain", headers=headers, json={})
         second = await client.post(f"{prefix}/explain", headers=headers, json={"language": "en"})
