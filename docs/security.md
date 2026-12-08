@@ -49,3 +49,8 @@
 
 - An unprivileged Testnet account pays the WASM upload fee. The upgrade launcher permits one invocation of the exact contract and reviewed hash through the existing secure-store administrator alias.
 - The worker pins the executable to its read footprint, reserves enough ledgers before TTL expiration and pauses while the artifact and live WASM disagree. The verified same-instance successor can reconcile an existing job with its original keys and transaction history. [Upgrade verification](contract-upgrade.md)
+
+## Dashboard controls
+
+- The loopback dashboard serves local assets under a same-origin Content Security Policy. It renders API values as text and derives receipt links from validated hashes on the fixed Testnet host.
+- The confirmation dialog clears the local API token from the form before submission. The request uses the existing header authentication and carries only the explanation language. The frontend uses no browser storage for secrets, and no click on a dashboard read view starts a blockchain transaction. [Dashboard authorization](dashboard.md#local-authorization)

@@ -100,7 +100,19 @@ try {
   }
 
   const click = selector => evaluate("document.querySelector(" + JSON.stringify(selector) + ").click()");
-  const text = expected => eventually(() => evaluate("document.body.innerText.includes(" + JSON.stringify(expected) + ")"), expected);
+  const hasText = expected => evaluate("document.body.innerText.includes(" + JSON.stringify(expected) + ")");
+  const text = expected => eventually(() => hasText(expected), expected);
+  async function refreshUntil(expected) {
+    let nextRefresh = 0;
+    await eventually(async () => {
+      if (await hasText(expected)) return true;
+      if (Date.now() >= nextRefresh) {
+        await click("#refresh");
+        nextRefresh = Date.now() + 1_500;
+      }
+      return false;
+    }, expected);
+  }
   const exists = selector => eventually(() => evaluate("Boolean(document.querySelector(" + JSON.stringify(selector) + "))"), selector);
   const visit = name => evaluate("location.hash = " + JSON.stringify("#" + name));
   const inside = () => evaluate("document.documentElement.scrollWidth <= innerWidth + 1");
@@ -158,6 +170,7 @@ try {
   const countBefore = requests.filter(([method]) => method === "POST").length;
   await evaluate("document.getElementById('local-token').value = " + JSON.stringify(token) +
     "; const f = document.getElementById('explanation-form'); f.requestSubmit(); f.requestSubmit()");
+  await eventually(() => evaluate("!document.getElementById('explanation-dialog').open"), "Portuguese request finished");
   await exists('[data-source="deterministic_fallback"]');
   await text("A chave Gemini não está configurada.");
   assert.equal(requests.filter(([method]) => method === "POST").length, countBefore + 1);
@@ -168,6 +181,7 @@ try {
   await click("[data-explain]");
   await evaluate("document.getElementById('local-token').value = " + JSON.stringify(token) +
     "; document.getElementById('explanation-form').requestSubmit()");
+  await eventually(() => evaluate("!document.getElementById('explanation-dialog').open"), "English request finished");
   await exists('section[lang="en"] [data-source="deterministic_fallback"]');
   await text("The Gemini key is not configured.");
   const explainedId = await evaluate("document.getElementById('decision-select').value");
@@ -176,8 +190,7 @@ try {
   saved.items[0].error_code = "gemini_quota_exceeded";
   intercepted.set(explanationPath, { status: 200, body: saved });
   await send("Fetch.enable", { patterns: [{ urlPattern: base + explanationPath + "*" }] });
-  await click("#refresh");
-  await text("Gemini quota is unavailable.");
+  await refreshUntil("Gemini quota is unavailable.");
   intercepted.clear();
   await send("Fetch.disable");
   await click("#lang-pt");
@@ -186,33 +199,27 @@ try {
   await visit("overview");
   await text("Petrolina");
   await replaceMirror(await readFile(v1));
-  await click("#refresh");
-  await text("Revisão em transição");
+  await refreshUntil("Revisão em transição");
   await text("O artefato Caatinga e o WASM ativo estão em revisões diferentes.");
   await exists('[data-state="Eligible"]');
   await replaceMirror("{invalid dashboard test artifact");
-  await click("#refresh");
-  await text("O artefato Caatinga não pôde ser validado.");
+  await refreshUntil("O artefato Caatinga não pôde ser validado.");
   await replaceMirror(original);
-  await click("#refresh");
-  await text("Testnet verificada");
+  await refreshUntil("Testnet verificada");
   assert.equal(await evaluate("window.dashboardTestSession"), true);
 
   await send("Fetch.enable", { patterns: [{ urlPattern: base + "/api/v1/blockchain/status" }] });
   intercepted.set("/api/v1/blockchain/status", { status: 503, body: { detail: { code: "rpc_http_error" } } });
-  await click("#refresh");
-  await text("A verificação na Testnet está indisponível.");
+  await refreshUntil("A verificação na Testnet está indisponível.");
   await exists('[data-state="Eligible"]');
   intercepted.clear();
   await send("Fetch.disable");
 
   await send("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
-  await click("#refresh");
-  await text("A API local está indisponível.");
+  await refreshUntil("A API local está indisponível.");
   await exists('[data-state="Eligible"]');
   await send("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
-  await click("#refresh");
-  await text("Testnet verificada");
+  await refreshUntil("Testnet verificada");
 
   const sampleJobs = await (await fetch(base + "/api/v1/blockchain/automation?limit=12&offset=0")).json();
   assert.ok(sampleJobs.items.length);
@@ -225,12 +232,12 @@ try {
   await send("Fetch.enable", { patterns: [{ urlPattern: base + "/api/v1/blockchain/automation*" }] });
   await visit("operations");
   await text("Operações blockchain");
-  await click("#refresh");
+  await refreshUntil("Inconclusivo");
   await exists('[data-state="Unknown"]');
-  await text("Nenhum evento registrado neste histórico.");
+  await refreshUntil("Nenhum evento registrado neste histórico.");
   intercepted.clear();
   await send("Fetch.disable");
-  await click("#refresh");
+  await refreshUntil("Reconciliado");
   await text("200 unidades fictícias");
 
   await send("Emulation.setDeviceMetricsOverride", { width: 820, height: 1024, deviceScaleFactor: 1, mobile: true });
@@ -247,15 +254,17 @@ try {
   await text("Petrolina");
   assert.equal(await inside(), true);
   assert.equal(await evaluate("document.getElementById('menu-toggle').getAttribute('aria-expanded')"), "false");
+  await evaluate("document.activeElement.blur()");
   await screenshot("mobile");
   await visit("system");
   await text("Configuração pública");
   await text("Open-Meteo");
   assert.equal(await inside(), true);
   assert.ok(requests.filter(([method]) => method === "POST").every(([, url]) => /\/decisions\/\d+\/explain$/.test(url)));
+  assert.ok(requests.every(([, url]) => url.startsWith(base + "/") || url === "about:blank"));
   assert.deepEqual(errors, []);
   assert.equal(await evaluate("localStorage.length + sessionStorage.length + document.cookie.length"), 0);
-  console.log("Chromium verified desktop and mobile layout, live reads, fallback auth, Testnet recovery and zero blockchain writes.");
+  console.log("Chromium verified desktop, tablet and mobile layout, live reads, fallback auth, Testnet recovery and zero blockchain writes.");
 } finally {
   await replaceMirror(original);
   socket?.close();

@@ -21,7 +21,7 @@ The prototype will fetch precipitation and temperature data from Open-Meteo, cal
 | Explanations | Bilingual grounded explanations through a constrained Gemini plan, with a deterministic fallback |
 | On-chain automation | Python transaction worker and Soroban indicator and simulated benefit records on Stellar Testnet |
 | Deployment | Caatinga for deployment, versioned artifacts and an in-place contract upgrade |
-| Dashboard | Lightweight web interface backed by the project's API |
+| Dashboard | Bilingual operational interface served by FastAPI at `/dashboard` |
 
 The backend resolves its contract through Caatinga's versioned artifact and verifies that the live executable matches before using it. [Architecture](docs/architecture.md) · [Security](docs/security.md)
 
@@ -30,6 +30,8 @@ The backend resolves its contract through Caatinga's versioned artifact and veri
 Phase 03 delivers a [local FastAPI backend](docs/backend.md) with historical ERA5 data, versioned drought eligibility and SQLite audit records. Phase 04 adds a [bilingual explanation agent](docs/ai-agent.md) with verified Gemini generation and a local fallback. Phase 05 adds a [Testnet worker](docs/blockchain-automation.md) for climate indicators and synthetic benefit records. Phase 06 completed the [in-place v1 to v2 upgrade](docs/contract-upgrade.md), preserving the contract address, operator roles and prior records. [Original deployment](docs/caatinga-deployment.md) · [Public upgrade evidence](deployments/testnet-climate-v2.json)
 
 The Testnet contract records simulated benefits as accounting entries with no monetary value. The prototype offers no insurance coverage or agricultural advice. Gridded weather products can miss farm-level conditions, and AI explanations can contain errors. The API exposes the evidence and policy version behind each decision.
+
+Run the local API and open `http://127.0.0.1:8000/dashboard` for climate, explanations, blockchain operations, audit, upgrade evidence and system checks. [Dashboard setup and validation](docs/dashboard.md)
 
 ## Roadmap
 

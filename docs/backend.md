@@ -13,7 +13,7 @@ py -3.14 -m venv .venv
 ./.venv/Scripts/python.exe -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Use `http://127.0.0.1:8000/docs` for the OpenAPI UI and `/openapi.json` for its schema. Keep the service on loopback. Configure `BACKEND_LOCAL_TOKEN` in the server environment before launch to enable analysis. Generate a random value with `secrets.token_urlsafe(32)` and give the same value privately to your local client as the `X-Local-Token` header. The token requires at least 24 bytes. `.env.example` documents process variables. Load any `.env` values yourself if you use a local file. The defaults use the repository's `caatinga.artifacts.json` and a local `sertao-oracle.sqlite3`. Relative configured paths resolve from the repository root.
+Use `http://127.0.0.1:8000/dashboard` for the operational dashboard, `/docs` for the OpenAPI UI and `/openapi.json` for its schema. Keep the service on loopback. Set `BACKEND_LOCAL_TOKEN` before launch to enable protected operations. Generate a random value with `secrets.token_urlsafe(32)` and give it privately to your local client as the `X-Local-Token` header. The token requires at least 24 bytes. The defaults use `caatinga.artifacts.json` and local `sertao-oracle.sqlite3`. Relative configured paths resolve from the repository root. [Dashboard guide](dashboard.md)
 
 ## API
 
@@ -21,6 +21,9 @@ Use `http://127.0.0.1:8000/docs` for the OpenAPI UI and `/openapi.json` for its 
 | --- | --- |
 | `GET /health` | Process liveness |
 | `GET /ready` | SQLite and active artifact readiness without network traffic |
+| `GET /dashboard` | Bilingual dashboard from local HTML, CSS, JS and image assets |
+| `GET /api/v1/dashboard/summary` | Latest decision per region, local decision counts and public settings |
+| `GET /api/v1/dashboard/upgrade-evidence` | Published Phase 06 evidence, identified as historical |
 | `GET /api/v1/regions` | Configured public demonstration regions |
 | `GET /api/v1/climate/regions/{region_id}` | Region and latest observed decision for its most recent evaluated week |
 | `GET /api/v1/climate/regions/{region_id}/history` | Paginated decision history for a region |
@@ -33,6 +36,7 @@ Use `http://127.0.0.1:8000/docs` for the OpenAPI UI and `/openapi.json` for its 
 | `GET /api/v1/blockchain/indicators/{region_id}?week_start=YYYY-MM-DD` | Public indicator lookup for a closed canonical week |
 | `POST /api/v1/blockchain/beneficiaries/{region_id}` | Select or enroll the region's synthetic beneficiary. Requires `X-Local-Token`. |
 | `POST /api/v1/decisions/{decision_id}/automation` | Queue an eligible decision with a JSON `beneficiary_id`. Requires `X-Local-Token`. |
+| `GET /api/v1/blockchain/automation` | Paginated local jobs, total confirmed benefits and last observed activity, with optional `decision_id` filtering |
 | `GET /api/v1/blockchain/automation/{job_id}` | Frozen intent, status and public receipt metadata for both operations |
 | `GET /api/v1/blockchain/automation/{job_id}/history` | Paginated operation events in audit order |
 | `GET /api/v1/blockchain/benefits/{beneficiary_id}?week_start=YYYY-MM-DD` | Testnet benefit lookup for a locally enrolled synthetic beneficiary |
