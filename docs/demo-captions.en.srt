@@ -1,0 +1,211 @@
+1
+00:00:00,550 --> 00:00:05,494
+In Brazil's semi-arid Northeast, farmers
+rely on seasonal rain.
+
+2
+00:00:05,844 --> 00:00:09,912
+When a dry spell hits, the weather evidence
+and the decision behind a benefit can be
+
+3
+00:00:09,912 --> 00:00:11,947
+hard to trace.
+
+4
+00:00:12,297 --> 00:00:17,295
+Mangue Bytes built Sertão Oracle AI to make
+that process transparent.
+
+5
+00:00:20,463 --> 00:00:24,632
+This dashboard monitors Petrolina,
+Salgueiro, and Juazeiro using historical
+
+6
+00:00:24,632 --> 00:00:26,716
+Open-Meteo ERA5 data.
+
+7
+00:00:27,066 --> 00:00:30,390
+FastAPI validates each day in the UTC week.
+
+8
+00:00:30,740 --> 00:00:34,211
+A versioned policy calculates drought risk
+and eligibility.
+
+9
+00:00:34,561 --> 00:00:37,992
+For this Petrolina week, the archive shows
+zero millimeters of rain and seven dry
+
+10
+00:00:37,992 --> 00:00:39,707
+days.
+
+11
+00:00:40,057 --> 00:00:44,063
+The decision stores the policy version and
+a reference to the original evidence.
+
+12
+00:00:45,461 --> 00:00:48,272
+The explanation tab reads that saved
+decision.
+
+13
+00:00:48,622 --> 00:00:52,120
+With Gemini configured, the model chooses a
+structured presentation plan, and the
+
+14
+00:00:52,120 --> 00:00:55,619
+backend validates it against the stored
+facts.
+
+15
+00:00:55,969 --> 00:01:00,301
+This recording shows the deterministic
+fallback, identified on screen.
+
+16
+00:01:00,651 --> 00:01:04,367
+Both paths can explain the same decision in
+Portuguese or English.
+
+17
+00:01:04,717 --> 00:01:07,613
+Transaction authorization stays with the
+deterministic rules and the separate
+
+18
+00:01:07,613 --> 00:01:09,061
+worker.
+
+19
+00:01:10,491 --> 00:01:14,390
+The operations view shows the original
+Stellar Testnet records.
+
+20
+00:01:14,740 --> 00:01:18,085
+The authorized worker verified the weather
+evidence and recorded the indicator through
+
+21
+00:01:18,085 --> 00:01:19,758
+Soroban.
+
+22
+00:01:20,108 --> 00:01:23,326
+A separate operator recorded the
+demonstration benefit for a synthetic
+
+23
+00:01:23,326 --> 00:01:24,936
+beneficiary.
+
+24
+00:01:25,286 --> 00:01:28,572
+The amount is two hundred fictional
+accounting units.
+
+25
+00:01:28,922 --> 00:01:32,427
+The public receipts connect each operation
+to the contract.
+
+26
+00:01:32,777 --> 00:01:36,987
+A durable job and an on-chain uniqueness
+rule protect the same beneficiary and
+
+27
+00:01:36,987 --> 00:01:39,091
+period against duplicate benefits.
+
+28
+00:01:40,550 --> 00:01:44,474
+This is the verified record of an upgrade
+already completed.
+
+29
+00:01:44,824 --> 00:01:48,979
+Caatinga deployed version one, then
+upgraded the same Soroban instance to
+
+30
+00:01:48,979 --> 00:01:51,057
+version two.
+
+31
+00:01:51,407 --> 00:01:54,646
+The contract address and roles stayed the
+same.
+
+32
+00:01:54,996 --> 00:01:59,120
+The executable now has a different WASM
+hash.
+
+33
+00:01:59,470 --> 00:02:04,628
+Public receipts show the code upload and
+the administrator's upgrade transaction.
+
+34
+00:02:04,978 --> 00:02:08,955
+The recorded Petrolina indicator and the
+original benefit were readable after the
+
+35
+00:02:08,955 --> 00:02:12,931
+upgrade, and both still match the published
+evidence.
+
+36
+00:02:15,438 --> 00:02:19,256
+Here, a local copy of the old artifact
+triggers the stale warning.
+
+37
+00:02:19,606 --> 00:02:21,665
+Climate history remains visible.
+
+38
+00:02:22,015 --> 00:02:25,026
+Restoring the current file lets the same
+backend recover.
+
+39
+00:02:25,376 --> 00:02:29,341
+The worker reconciles uncertain
+transactions by hash before resubmitting.
+
+40
+00:02:29,691 --> 00:02:32,589
+GitHub Actions checks the backend,
+dashboard, and Soroban upgrade
+
+41
+00:02:32,589 --> 00:02:34,038
+compatibility.
+
+42
+00:02:35,474 --> 00:02:39,760
+The public repository includes the quick
+start, the Testnet receipts, and the
+
+43
+00:02:39,760 --> 00:02:41,903
+Caatinga friction log.
+
+44
+00:02:42,253 --> 00:02:46,932
+From the weather snapshot to the simulated
+benefit, anyone can follow the evidence.
+
+45
+00:02:47,282 --> 00:02:49,074
+We are Mangue Bytes.

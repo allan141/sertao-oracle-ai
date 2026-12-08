@@ -16,14 +16,15 @@
 ## Hackathon submission checklist
 
 - [x] Deploy at least one Soroban contract using Caatinga. See [confirmed deployment](caatinga-deployment.md#confirmed-deployment-and-fees).
-- [ ] Resolve contract IDs at runtime from versioned deployment artifacts. Keep contract IDs out of backend source and hardcoded defaults.
+- [x] Resolve contract IDs at runtime from versioned deployment artifacts. The worker checks the original program ID against the published v1 record.
 - [x] Demonstrate the backend during and after a real Testnet upgrade. [Confirmed upgrade](../deployments/testnet-climate-v2.json)
-- [ ] Implement error handling, bounded retries and idempotency. Publish sanitized evidence of recovery and duplicate suppression.
+- [x] Implement error handling, bounded retries and idempotency. [Recovery evidence](evidence-index.md)
 - [x] Document safe Stellar key management and Testnet isolation. See [security](security.md).
-- [ ] Provide an executable backend with reproducible setup, run and demo instructions.
-- [ ] Publish the complete prototype code in a public GitHub repository. The foundation is already public.
+- [x] Provide an executable backend with reproducible setup, run and demo instructions. [Quick start](quick-start.md)
+- [x] Publish the complete prototype code in the public GitHub repository.
 - [x] Version permitted Caatinga configuration and generated deployment artifacts. See [configuration](../caatinga.config.ts) and [artifact](../caatinga.artifacts.json).
-- [ ] Produce a demonstration video of at most three minutes.
-- [ ] Maintain the Caatinga friction log with observed outcomes.
+- [x] Produce a demonstration video of at most three minutes. [Demo materials](demo-shot-list.md)
+- [x] Maintain the Caatinga friction log with observed outcomes. [Friction log](caatinga-friction-log.md)
+- [ ] Verify the official form and its rules, publish a video URL and confirm submission. [Submission checklist](submission.md)
 
 Review this checklist against the final submission artifacts in Phase 09.
