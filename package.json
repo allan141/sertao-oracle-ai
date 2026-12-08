@@ -4,6 +4,11 @@
   "scripts": {
     "test:dashboard": "node --test tests/frontend/dashboard.test.mjs"
   },
+  "overrides": {
+    "@caatinga/cli": {
+      "tar": "8.0.2"
+    }
+  },
   "devDependencies": {
     "@caatinga/cli": "3.14.1",
     "@caatinga/core": "3.14.1"
