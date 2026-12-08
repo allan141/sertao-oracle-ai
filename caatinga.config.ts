@@ -26,9 +26,10 @@ export default defineConfig({
   },
   smoke: {
     reads: [
-      { contract: "climate", method: "version", expect: "1" },
+      { contract: "climate", method: "version", expect: "2" },
       { contract: "climate", method: "get_admin", expect: { matcher: "reachable" } },
       { contract: "climate", method: "get_operators", expect: { matcher: "reachable" } },
+      { contract: "climate", method: "get_contract_info", expect: { matcher: "reachable" } },
     ],
   },
 });

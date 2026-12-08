@@ -4,7 +4,7 @@ use soroban_sdk::{
     contract, contracterror, contractevent, contractimpl, contracttype, Address, BytesN, Env,
 };
 
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
 const SECONDS_PER_DAY: u64 = 86_400;
 const MAX_PERIOD_DAYS: u32 = 366;
 const MAX_RAIN_CENTI_MM: u32 = 1_000_000;
@@ -15,6 +15,14 @@ const MAX_BENEFIT_UNITS: i128 = 1_000_000;
 pub struct Operators {
     pub climate: Address,
     pub benefits: Address,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ContractInfo {
+    pub version: u32,
+    pub admin: Address,
+    pub operators: Operators,
 }
 
 #[contracttype]
@@ -150,6 +158,14 @@ impl ClimateContract {
             .instance()
             .get(&DataKey::Operators)
             .ok_or(Error::MissingConfiguration)
+    }
+
+    pub fn get_contract_info(env: Env) -> Result<ContractInfo, Error> {
+        Ok(ContractInfo {
+            version: VERSION,
+            admin: Self::get_admin(env.clone())?,
+            operators: Self::get_operators(env)?,
+        })
     }
 
     pub fn set_operators(env: Env, operators: Operators) -> Result<(), Error> {

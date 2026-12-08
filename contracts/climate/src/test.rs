@@ -118,7 +118,15 @@ fn initializes_roles_and_version() {
     let f = Fixture::new(None);
     assert_eq!(f.client().get_admin(), f.admin);
     assert_eq!(f.client().get_operators(), f.operators);
-    assert_eq!(f.client().version(), 1);
+    assert_eq!(f.client().version(), 2);
+    assert_eq!(
+        f.client().get_contract_info(),
+        ContractInfo {
+            version: 2,
+            admin: f.admin,
+            operators: f.operators,
+        }
+    );
 }
 
 #[test]
@@ -495,14 +503,18 @@ fn publishes_operator_indicator_and_benefit_events() {
 #[test]
 #[ignore = "requires two compiled WASM variants; see docs/climate-contract.md"]
 fn upgrades_compiled_wasm_locally_and_preserves_records() {
-    let wasm_path = std::env::var_os("CLIMATE_WASM").expect("CLIMATE_WASM is required");
+    let wasm_path = std::env::var_os("CLIMATE_V1_WASM").expect("CLIMATE_V1_WASM is required");
     let replacement_path =
-        std::env::var_os("CLIMATE_REPLACEMENT_WASM").expect("CLIMATE_REPLACEMENT_WASM is required");
+        std::env::var_os("CLIMATE_V2_WASM").expect("CLIMATE_V2_WASM is required");
     let wasm = std::fs::read(wasm_path).expect("cannot read contract WASM");
     let replacement = std::fs::read(replacement_path).expect("cannot read replacement WASM");
     let f = Fixture::new(Some(wasm.as_slice()));
+    assert_eq!(f.client().version(), 1);
     f.record_indicator();
     f.record_benefit();
+    let key = f.benefit_key();
+    let before = f.client().get_benefit(&key).unwrap();
+    assert_eq!(before.amount, 250);
 
     let old_hash = f.env.deployer().upload_contract_wasm(wasm.as_slice());
     let new_wasm_hash = f
@@ -539,18 +551,42 @@ fn upgrades_compiled_wasm_locally_and_preserves_records() {
         matches!(f.contract.executable(), Some(Executable::Wasm(hash)) if hash == new_wasm_hash)
     );
 
-    assert_eq!(f.client().version(), 1);
+    assert_eq!(f.client().version(), 2);
     assert_eq!(f.client().get_admin(), f.admin);
     assert_eq!(f.client().get_operators(), f.operators);
+    assert_eq!(
+        f.client().get_contract_info(),
+        ContractInfo {
+            version: 2,
+            admin: f.admin.clone(),
+            operators: f.operators.clone(),
+        }
+    );
     assert_eq!(
         f.client().get_indicator(&f.indicator_key()),
         Some(f.indicator())
     );
-    let key = f.benefit_key();
-    assert_eq!(f.client().get_benefit(&key).unwrap().amount, 250);
+    assert_eq!(f.client().get_benefit(&key), Some(before));
+    let indicator_key = f.indicator_key();
+    let indicator = f.indicator();
+    f.authorize_indicator(&indicator_key, &indicator);
+    assert_eq!(
+        f.client().try_record_indicator(&indicator_key, &indicator),
+        Err(Ok(Error::IndicatorExists))
+    );
     f.authorize_benefit(&key, 5, 250);
     assert_eq!(
         f.client().try_record_benefit(&key, &5, &250),
         Err(Ok(Error::BenefitExists))
     );
+
+    f.authorize(
+        &f.operators.climate,
+        "record_benefit",
+        (&key, 5u32, 250i128).into_val(&f.env),
+    );
+    assert!(matches!(
+        f.client().try_record_benefit(&key, &5, &250),
+        Err(Err(_))
+    ));
 }
