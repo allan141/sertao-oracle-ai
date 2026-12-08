@@ -12,3 +12,5 @@
 | 2026-12-07 | Observed API reload around `ctg upgrade` | Caatinga 3.14.1 | Observe both a mismatched artifact and recovery on the same API process | Caatinga published the new artifact automatically after the successful invocation. | The natural window can be shorter than a manual API check. | Retained an explicit v1 API artifact copy against the real v2 instance, observed the controlled `artifact_stale` responses, then atomically replaced that copy. [Timeline and receipts](../deployments/testnet-climate-v2.json) | Document a reproducible isolated-reader workflow for upgrade demonstrations. |
 
 Record new rows as the team runs real install, doctor, build, deploy, upgrade and recovery operations. Include sanitized output or links to public evidence when available.
+
+The Phase 09 clean clone installed the pinned Caatinga CLI 3.14.1 and verified the published registry, upgrade history and receipts. The uncertain-transaction reconciliation in the evidence is implemented by the application worker. [Evidence index](evidence-index.md)
