@@ -38,3 +38,9 @@
 - Keep `GEMINI_API_KEY` in the server process. The SDK uses the official Gemini endpoint. The protected POST accepts only a supported language and a saved decision ID. Without a key, the server renders explanations locally.
 - The outgoing context uses only persisted public facts, verified references and allowlisted metadata. The response schema accepts presentation choices and verified echoes. The application renders phrases in the requested language and uses fallback on invalid output, provider failure or incomplete data.
 - SQLite records validated explanations and attempt metadata with a sanitized error code. Provider messages, raw replies and credentials stay out of the API and audit tables. Explanation writes affect only the two new tables. The service uses no model-controlled tools or blockchain access. [Agent privacy and verification](ai-agent.md)
+
+## Controls implemented in the transaction worker
+
+- Local token authentication protects enrollment and job creation. Enrollment creates a random synthetic ID bound to a region and program. The worker independently verifies the authorizing evidence and policy.
+- Each Testnet operator signs through its dedicated Windows secure-store alias. The worker verifies the signature for the matching role. The upgrade administrator stays outside the worker.
+- The worker verifies the live deployment and write scope, caps fees and persists the transaction hash before transmission. Divergent data blocks new writes. Ambiguous results require reconciliation. [Worker controls](blockchain-automation.md#operator-isolation)

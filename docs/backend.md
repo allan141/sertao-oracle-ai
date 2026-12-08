@@ -1,6 +1,6 @@
 # Climate backend
 
-The local FastAPI service imports historical Open-Meteo data, evaluates a deterministic demonstration policy, and writes an audit trail to SQLite. It reads public Soroban state from the Caatinga deployment without a signer. The policy has no model or transaction dependency.
+The local FastAPI service imports historical Open-Meteo data, evaluates a deterministic demonstration policy, and writes an audit trail to SQLite. It reads public Soroban state from the Caatinga deployment and queues eligible decisions for a separate transaction worker. The policy has no model or transaction dependency. [Automation demo](blockchain-automation.md#windows-demo)
 
 ## Install and run on Windows
 
@@ -31,6 +31,11 @@ Use `http://127.0.0.1:8000/docs` for the OpenAPI UI and `/openapi.json` for its 
 | `GET /api/v1/decisions/{decision_id}/explanations` | Paginated, sanitized explanation history, with an optional language filter |
 | `GET /api/v1/blockchain/status` | Artifact revision, live protocol, TTLs, contract version and roles |
 | `GET /api/v1/blockchain/indicators/{region_id}?week_start=YYYY-MM-DD` | Public indicator lookup for a closed canonical week |
+| `POST /api/v1/blockchain/beneficiaries/{region_id}` | Select or enroll the region's synthetic beneficiary. Requires `X-Local-Token`. |
+| `POST /api/v1/decisions/{decision_id}/automation` | Queue an eligible decision with a JSON `beneficiary_id`. Requires `X-Local-Token`. |
+| `GET /api/v1/blockchain/automation/{job_id}` | Frozen intent, status and public receipt metadata for both operations |
+| `GET /api/v1/blockchain/automation/{job_id}/history` | Paginated operation events in audit order |
+| `GET /api/v1/blockchain/benefits/{beneficiary_id}?week_start=YYYY-MM-DD` | Testnet benefit lookup for a locally enrolled synthetic beneficiary |
 
 History accepts `limit` (1–100, default 20) and `offset` (0–10,000, default 0). Records are ordered by their most recent assessment attempt. The next offset is returned when there are more items. Responses include `X-Request-ID`. API validation returns `422`, unknown local records return `404`, and infrastructure errors return `503` with a stable error code. A processed analysis attempt returns its recorded `Pending`, `Blocked`, `Eligible`, or `Ineligible` state. An unavailable provider produces `Blocked`, with the sanitized cause in `reasons`.
 
@@ -63,7 +68,7 @@ Evaluate a complete, mature UTC week. A dry day has **less than 1 mm** of precip
 
 ## Persistence, evidence and retries
 
-SQLite initializes at startup with WAL, foreign keys and indexed queries. `regions` holds the region definitions. `policies` stores rule definitions by version. Changing a persisted definition requires a new policy version. `snapshots` holds the original response bytes, normalized evidence metadata and their hashes. `observations` stores each day's values as decimal text. `decisions` stores each indicator execution and decision together. `audit_events` stores request correlation IDs, outcomes, and blockchain lookup results or error codes. Schema version 2 adds `explanations` and `explanation_attempts` while preserving the Phase 03 records. See [agent configuration, responses and fallback](ai-agent.md).
+SQLite initializes at startup with WAL, foreign keys and indexed queries. `regions` and `policies` store the configured regions and versioned policies. `snapshots` and `observations` store original weather bytes, hashes and normalized values. `decisions` stores the metrics and outcome. `audit_events` stores request correlations and lookup results. Schema 2 adds `explanations` and `explanation_attempts`. Schema 3 adds synthetic enrollment, the durable transaction queue and operation history. [Explanation agent](ai-agent.md) · [Automation persistence](blockchain-automation.md#queue-and-reconciliation)
 
 The canonical evidence key is SHA-256 over UTF-8 JSON in the `sertao-weather-v1` format. Keys are sorted, separators are compact, and Unicode is preserved. It covers the format tag, provider, requested and reported models, region, requested and returned coordinates, GMT time zone, units and each ordered date and measurement. Decimal values use plain strings without trailing fractional zeroes or negative zero. The raw SHA-256 is computed on the unchanged provider response body. Collection time and volatile provider metadata do not alter the canonical evidence key. Semantically equivalent replies reuse the first stored original response and metadata.
 

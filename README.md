@@ -17,9 +17,9 @@ The prototype will fetch precipitation and temperature data from Open-Meteo, cal
 | Layer | Technology and responsibility |
 | --- | --- |
 | Weather ingestion | Open-Meteo Historical Weather API and FastAPI for validation, normalization and aggregation |
-| Decision and audit | Deterministic weekly rules and SQLite for evidence and decision records. Transaction jobs are planned. |
+| Decision and audit | Deterministic weekly rules and SQLite for evidence, decisions, transaction jobs and reconciliation |
 | Explanations | Bilingual grounded explanations through a constrained Gemini plan, with a deterministic fallback |
-| On-chain automation | Rust and Soroban for indicator and simulated benefit records. Climate v1 is deployed on Stellar Testnet. |
+| On-chain automation | Python transaction worker and Soroban indicator and simulated benefit records on Stellar Testnet |
 | Deployment | Caatinga for deployment, versioned artifacts and an in-place contract upgrade |
 | Dashboard | Lightweight web interface backed by the project's API |
 
@@ -27,9 +27,9 @@ The backend will resolve contract addresses from Caatinga's versioned artifacts 
 
 ## Status and limitations
 
-Phase 03 delivers a [local FastAPI backend](docs/backend.md) with historical ERA5 collection for three demo municipalities, versioned drought eligibility, and SQLite audit records. It resolves the deployed `climate` contract from the [Caatinga artifact](caatinga.artifacts.json) and checks its version, roles and WASM hash through read-only Testnet RPC calls. Phase 04 adds a [bilingual explanation agent](docs/ai-agent.md) backed by persisted decisions, with verified live Gemini generation in Portuguese and English and a local fallback. Transaction automation, the dashboard and the live Testnet upgrade demonstration remain roadmap items. See the [Caatinga deployment guide](docs/caatinga-deployment.md) for the original deployment evidence.
+Phase 03 delivers a [local FastAPI backend](docs/backend.md) with historical ERA5 collection for three demo municipalities, versioned drought eligibility, and SQLite audit records. Phase 04 adds a [bilingual explanation agent](docs/ai-agent.md) with verified Gemini generation in Portuguese and English and a local fallback. Phase 05 adds a [Testnet worker](docs/blockchain-automation.md) that resolves the live `climate` contract through the [Caatinga artifact](caatinga.artifacts.json) and records and reconciles indicators and benefits for synthetic beneficiaries. See the [Caatinga deployment guide](docs/caatinga-deployment.md) for the original deployment evidence.
 
-The v1 contract records simulated benefits as accounting entries with no monetary value. Future transaction automation will use Stellar Testnet. The prototype offers no insurance coverage or agricultural advice. Gridded weather products can miss farm-level conditions, and AI explanations can contain errors. The demo will show the data and rule version behind each eligibility decision.
+The v1 Testnet contract records simulated benefits as accounting entries with no monetary value. The prototype offers no insurance coverage or agricultural advice. Gridded weather products can miss farm-level conditions, and AI explanations can contain errors. The API exposes the evidence and policy version behind each decision.
 
 ## Roadmap
 
