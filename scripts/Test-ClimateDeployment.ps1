@@ -1,4 +1,7 @@
 #Requires -Version 7.3
+param(
+    [ValidateSet(1, 2)][int]$ExpectedVersion = 2
+)
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
@@ -34,9 +37,18 @@ function Read-ClimateContract([string]$Method) {
 $version = Read-ClimateContract 'version'
 $admin = Read-ClimateContract 'get_admin'
 $operators = Read-ClimateContract 'get_operators'
-if ($version -ne 1 -or $admin -cne $expectedAdmin -or
+if ($version -ne $ExpectedVersion -or $admin -cne $expectedAdmin -or
     $operators.climate -cne $expectedOperators.climate -or $operators.benefits -cne $expectedOperators.benefits) {
     throw 'The contract version or roles differ from the deployment artifact.'
+}
+
+$info = $null
+if ($version -eq 2) {
+    $info = Read-ClimateContract 'get_contract_info'
+    if ($info.version -ne 2 -or $info.admin -cne $admin -or
+        $info.operators.climate -cne $operators.climate -or $info.operators.benefits -cne $operators.benefits) {
+        throw 'The v2 aggregate does not match the original read methods.'
+    }
 }
 
 $download = New-TemporaryFile
@@ -56,4 +68,5 @@ try {
     version = $version
     admin = $admin
     operators = $operators
+    contractInfo = $info
 } | ConvertTo-Json -Depth 4
