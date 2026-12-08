@@ -221,7 +221,7 @@ def test_existing_v1_migration_preserves_weather_and_decision(tmp_path, region, 
     result = ExplanationAgent(store, Gemini(None, DEFAULT_MODEL)).explain(original, "en", "fallback")
     assert result.eligibility_status == original.status and store.decision(original.id) == original
     with store.connection() as db:
-        assert db.execute("PRAGMA user_version").fetchone()[0] == 3
+        assert db.execute("PRAGMA user_version").fetchone()[0] == 4
         assert db.execute("SELECT raw FROM snapshots").fetchone()[0] == raw
         assert db.execute("SELECT count(*) FROM explanations").fetchone()[0] == 1
 

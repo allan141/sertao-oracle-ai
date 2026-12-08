@@ -28,7 +28,9 @@ from backend.app.chain import (
     OnChainBenefit,
     OnChainIndicator,
     Operators,
+    code_key,
     indicator_key,
+    instance_key,
 )
 from backend.app.domain import POLICY, Problem, evaluate
 from backend.app.main import Settings, create_app
@@ -51,13 +53,15 @@ class MockChain:
         self.send_mode = "success"
         self.pending = None
         self.roles = Operators(climate=identities[1], benefits=identities[2])
+        self.version = 1
+        self.instance_live_until = 300
 
     def status(self):
         if self.preflight_error:
             raise Problem(self.preflight_error)
-        return ChainStatus(deployment=self.artifacts.resolve(), protocol=30, ledger=123, version=1,
+        return ChainStatus(deployment=self.artifacts.resolve(), protocol=30, ledger=123, version=self.version,
                            admin=self.identities[0], operators=self.roles,
-                           instance_live_until=300, wasm_live_until=300)
+                           instance_live_until=self.instance_live_until, wasm_live_until=300)
 
     def indicator(self, region_id, week):
         record = self.records.get("indicator")
@@ -304,7 +308,9 @@ def test_artifact_change_stops_write(scenario, monkeypatch, during_sign):
         monkeypatch.setattr(s.mock, "sign", sign)
     else:
         change()
-    assert s.worker.run_once().operations[0].code == "automation_artifact_changed"
+    operation = s.worker.run_once().operations[0]
+    assert operation.code == ("artifact_changed_during_operation" if during_sign else "automation_artifact_changed")
+    assert operation.state == ("Pending" if during_sign else "Blocked")
     assert not s.mock.sends
 
 
@@ -347,13 +353,13 @@ def test_phase04_sqlite_upgrade_preserves_original_tables(scenario):
         db.execute("PRAGMA user_version = 2")
     s.store.initialize()
     with s.store.connection() as db:
-        assert db.execute("PRAGMA user_version").fetchone()[0] == 3
+        assert db.execute("PRAGMA user_version").fetchone()[0] == 4
         assert db.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
         assert db.execute("SELECT raw FROM snapshots").fetchone()[0] == raw
         assert db.execute("SELECT * FROM decisions").fetchone() == previous
         assert db.execute("SELECT count(*) FROM automation_jobs").fetchone()[0] == 0
     with sqlite3.connect(s.store.path) as db:
-        assert db.execute("PRAGMA user_version").fetchone()[0] == 3
+        assert db.execute("PRAGMA user_version").fetchone()[0] == 4
 
 
 def test_api_auth_limits_idempotency_and_no_gemini_calls(scenario):
@@ -423,6 +429,7 @@ def test_writer_rpc_is_testnet_only(artifact_path):
     ("restore", "contract_state_requires_restore"),
     ("archived", "contract_state_requires_restore"),
     ("different_key", "unexpected_write_footprint"),
+    ("different_wasm", "unexpected_write_executable"),
     ("fee", "transaction_fee_out_of_bounds"),
 ])
 def test_writer_simulation_scopes_authorization_and_writes(scenario, monkeypatch, mode, error):
@@ -454,8 +461,10 @@ def test_writer_simulation_scopes_authorization_and_writes(scenario, monkeypatch
         ext = xdr.SorobanTransactionDataExt(1, xdr.SorobanResourcesExtV0([xdr.Uint32(0)])) if mode == "archived" else (
             xdr.SorobanTransactionDataExt(0))
         fee = 2_000_001 if mode == "fee" else 1_234
+        wasm_hash = "ef" * 32 if mode == "different_wasm" else deployment.wasm_hash
+        read_only = [instance_key(deployment.contract_id), code_key(wasm_hash)]
         data = xdr.SorobanTransactionData(ext, xdr.SorobanResources(
-            xdr.LedgerFootprint([], [ledger_key]), xdr.Uint32(1), xdr.Uint32(1), xdr.Uint32(1)), xdr.Int64(fee))
+            xdr.LedgerFootprint(read_only, [ledger_key]), xdr.Uint32(1), xdr.Uint32(1), xdr.Uint32(1)), xdr.Int64(fee))
         result = {"transactionData": data.to_xdr(), "minResourceFee": str(fee),
                   "results": [{"auth": [entry.to_xdr()]}]}
         if mode == "restore":
@@ -473,3 +482,91 @@ def test_writer_simulation_scopes_authorization_and_writes(scenario, monkeypatch
             envelope = writer.prepare(deployment, "indicator", operator, [key], 1)
             assert envelope.transaction.fee == 2_234
             assert len(envelope.transaction.operations[0].auth) == 1
+
+
+def publish_successor(s, kind="in-place"):
+    artifact = json.loads(s.artifact_path.read_text(encoding="utf-8"))
+    contract = artifact["networks"]["testnet"]["contracts"]["climate"]
+    contract["history"] = [{"contractId": contract["contractId"], "wasmHash": contract["wasmHash"],
+                            "deployedAt": contract["deployedAt"], "supersededAt": "2025-02-01T00:00:00Z",
+                            "reason": "upgrade", "upgradeType": kind}]
+    contract["wasmHash"] = "cd" * 32
+    contract["deployedAt"] = "2025-02-01T00:00:00Z"
+    s.artifact_path.write_text(json.dumps(artifact), encoding="utf-8")
+    s.mock.version = 2
+
+
+@pytest.mark.parametrize("pause", ["artifact_stale", "artifact_ahead_of_contract", "contract_ttl_too_close"])
+def test_pending_job_waits_for_upgrade_and_reconciles_on_v2(scenario, pause):
+    s = scenario
+    job = enqueue(s)
+    if pause == "contract_ttl_too_close":
+        s.mock.instance_live_until = 140
+    else:
+        s.mock.preflight_error = pause
+    result = s.worker.run_once()
+    assert (result.operations[0].state, result.operations[0].code, result.operations[0].attempts) == ("Pending", pause, 0)
+    assert s.mock.sends == []
+    publish_successor(s)
+    s.mock.preflight_error = None
+    s.mock.instance_live_until = 300
+    s.mock.records = s.mock.expected.copy()
+    s.time[0] += timedelta(seconds=60)
+    worker = Worker(Queue(Store(s.store.path)), s.mock, s.mock, lambda: s.time[0], lambda _: None)
+    result = worker.run_once()
+    assert [op.state for op in result.operations] == ["Reconciled", "Reconciled"]
+    assert [op.execution_wasm_hash for op in result.operations] == ["cd" * 32] * 2
+    assert result.id == job.id and result.artifact_revision == job.artifact_revision
+    assert enqueue(s).id == job.id and s.mock.sends == []
+
+
+def test_unknown_benefit_survives_restart_and_recovers_old_hash_on_v2(scenario):
+    s = scenario
+    job = enqueue(s)
+    s.mock.records["indicator"] = s.mock.expected["indicator"]
+    s.mock.send_mode = "timeout"
+    original = s.worker.run_once().operations[1]
+    assert original.state == "Unknown"
+    assert original.execution_revision == job.artifact_revision
+    original_history = s.queue.history(job.id, 100, 0).items
+    s.mock.preflight_error = "artifact_stale"
+    s.time[0] += timedelta(seconds=60)
+    assert s.worker.run_once().operations[1].tx_hash == original.tx_hash
+    publish_successor(s)
+    s.mock.preflight_error = None
+    s.mock.confirm("benefit", original.tx_hash)
+    s.time[0] += timedelta(seconds=60)
+    restarted = Worker(Queue(Store(s.store.path)), s.mock, s.mock, lambda: s.time[0], lambda _: None)
+    settled = restarted.run_once().operations[1]
+    assert (settled.state, settled.tx_hash, settled.execution_revision) == (
+        "Confirmed", original.tx_hash, job.artifact_revision)
+    assert s.mock.sends == [("benefit", original.tx_hash)]
+    assert s.queue.history(job.id, 100, 0).items[:len(original_history)] == original_history
+
+
+def test_new_contract_is_not_a_compatible_upgrade(scenario):
+    s = scenario
+    enqueue(s)
+    publish_successor(s, kind="new-contract")
+    assert s.worker.run_once().operations[0].code == "automation_artifact_changed"
+    assert s.mock.sends == []
+
+
+def test_phase05_migration_preserves_job_and_history(scenario):
+    s = scenario
+    job = enqueue(s)
+    result = s.worker.run_once()
+    history = s.queue.history(job.id, 100, 0).items
+    with s.store.connection() as db:
+        for table in ("automation_operations", "automation_events"):
+            db.execute("ALTER TABLE " + table + " DROP COLUMN execution_revision")
+            db.execute("ALTER TABLE " + table + " DROP COLUMN execution_wasm_hash")
+        db.execute("PRAGMA user_version = 3")
+    s.store.initialize()
+    after = s.queue.job(job.id)
+    assert after.id == result.id and after.wasm_hash == result.wasm_hash
+    assert [op.tx_hash for op in after.operations] == [op.tx_hash for op in result.operations]
+    assert all(op.execution_revision is None for op in after.operations)
+    fields = {"execution_revision", "execution_wasm_hash"}
+    assert [event.model_dump(exclude=fields) for event in s.queue.history(job.id, 100, 0).items] == [
+        event.model_dump(exclude=fields) for event in history]
