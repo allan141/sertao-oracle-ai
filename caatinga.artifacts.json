@@ -5,8 +5,8 @@
       "contracts": {
         "climate": {
           "contractId": "CA4ASAOXZGNNWLXZ2BKMBFT6JIJLZ5F74AJ3ZBKUB7BHJTZO4Q4UWWAA",
-          "wasmHash": "cf89fc0b60d0e35fcc808100797ebadf2361fa154c2dd57fe3603e37219e00b1",
-          "deployedAt": "2026-12-07T20:57:22.165Z",
+          "wasmHash": "ee74c2803a55b9840b7db865a84d15e983cff7ca6ce294c67707997e6c9fb2b0",
+          "deployedAt": "2026-12-08T00:51:20.096Z",
           "sourcePath": "./contracts/climate",
           "wasmPath": "./contracts/target/wasm32v1-none/release/sertao_climate.wasm",
           "dependencies": [],
@@ -14,12 +14,31 @@
             "admin": "GDJZEPORRC2L4VAWIIEYL7YDDPV3RL66UY5S3F6R33VNPBYLF5QM2PLW",
             "operators": "{\"climate\":\"GAZ6AZKMLI5XOEJPHRG5AQOECHKETH5PURNWO6Y2FZ3NHYWUMY4HWPDJ\",\"benefits\":\"GAQO5V5OXF5U2RDRTPDPGLN2D7R65CMZJKIIVDYE4ZETNJXEUGPD7F5E\"}"
           },
+          "history": [
+            {
+              "contractId": "CA4ASAOXZGNNWLXZ2BKMBFT6JIJLZ5F74AJ3ZBKUB7BHJTZO4Q4UWWAA",
+              "wasmHash": "cf89fc0b60d0e35fcc808100797ebadf2361fa154c2dd57fe3603e37219e00b1",
+              "deployedAt": "2026-12-07T20:57:22.165Z",
+              "supersededAt": "2026-12-08T00:51:20.100Z",
+              "reason": "upgrade",
+              "upgradeType": "in-place",
+              "metadata": {
+                "rustcVersion": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+                "caatingaVersion": "3.14.1",
+                "network": "testnet",
+                "timestamp": "2026-12-07T20:57:22.162Z",
+                "checksum": "cf89fc0b60d0e35fcc808100797ebadf2361fa154c2dd57fe3603e37219e00b1"
+              }
+            }
+          ],
+          "upgradeStrategy": "in-place",
           "metadata": {
+            "gitCommit": "1ab73c9ea98c697a2736649cd9b29794d845767f",
             "rustcVersion": "rustc 1.100.1 (20ddd0171 2026-11-25)",
             "caatingaVersion": "3.14.1",
             "network": "testnet",
-            "timestamp": "2026-12-07T20:57:22.162Z",
-            "checksum": "cf89fc0b60d0e35fcc808100797ebadf2361fa154c2dd57fe3603e37219e00b1"
+            "timestamp": "2026-12-08T00:51:20.085Z",
+            "checksum": "ee74c2803a55b9840b7db865a84d15e983cff7ca6ce294c67707997e6c9fb2b0"
           }
         }
       },

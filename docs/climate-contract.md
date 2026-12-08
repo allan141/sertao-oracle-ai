@@ -1,4 +1,4 @@
-# Climate contract v1
+# Climate contract
 
 `sertao-climate` is a Soroban contract for immutable regional climate indicators and simulated benefit records. One instance represents one demo benefit program. The contract verifies authorization and record constraints. The backend will evaluate eligibility and keep source evidence in its audit store. Contract writes perform no token or XLM transfers.
 
@@ -7,9 +7,10 @@
 | Method | Inputs and result | Authorization |
 | --- | --- | --- |
 | `__constructor` | `admin: Address`, `operators: Operators`. Sets the administrator and operators during deployment. The host reserves the constructor for deployment and the contract also guards against repeated initialization. | Supplied administrator |
-| `version` | Returns logical version `1` as `u32`. | Public |
+| `version` | Returns the logical version of the active executable as `u32`. | Public |
 | `get_admin` | Returns the configured administrator `Address`. | Public |
 | `get_operators` | Returns `Operators`. | Public |
+| `get_contract_info` | Added in v2. Returns `ContractInfo` with `version: u32`, `admin: Address` and `operators: Operators`. | Public |
 | `set_operators` | `operators: Operators`. Replaces both operators atomically. Admin and operator addresses must all be distinct. | Administrator |
 | `record_indicator` | `key: IndicatorKey`, `indicator: Indicator`. Stores one validated record for the region and period. | Climate operator |
 | `get_indicator` | `key: IndicatorKey`. Returns `Option<Indicator>` with `None` for an absent entry. | Public |
@@ -64,7 +65,7 @@ The host reports authorization errors, malformed ABI inputs and unknown WASM has
 
 Soroban instance storage holds `Admin` and `Operators`. Persistent storage holds `Indicator(IndicatorKey)` and `Benefit(BenefitKey)`. Each benefit key points directly to its record and serves as its duplicate guard. Key variant names, enum tags, field names and types are part of the stored encoding. `version()` reports the version of the running code.
 
-Preserve the existing keys, value encodings, event layouts and essential method signatures in v2. Introduce a compatible read method or new data under a new key variant. If a later change needs migration, preserve the effective benefit business key during the migration and test it against v1 state. Caatinga expects `upgrade(new_wasm_hash)`. The contract authenticates the stored admin and calls `update_current_contract_wasm` for the current instance. The next invocation uses the new WASM under the same address. Review the new code and verify its hash before signing. The contract can protect the upgrade entry point but cannot restrict what an authorized replacement program does. [Caatinga upgrade guide](https://github.com/Dione-b/caatinga/blob/74b257840e065a4f51f5278fa395c119cc670e41/docs/tutorials/contract-upgrade.md)
+v2 preserves the existing keys, value encodings, event layouts and method signatures. Caatinga invokes `upgrade(new_wasm_hash)`. The contract authenticates the stored administrator and calls `update_current_contract_wasm` for the current instance. Subsequent invocations use the new executable at the same address. Review the new code and its hash before signing. [Confirmed upgrade and verification](contract-upgrade.md)
 
 v1 uses the network's default TTLs. Monitor and extend TTL for the contract instance, WASM and persistent data, especially benefit keys that must outlive retry windows. An archived persistent entry is restorable. The production integration must include it in the simulated footprint and handle restoration requirements and failures before treating a lookup as empty or resubmitting a business operation. Instance or WASM archival can interrupt access until restoration. Testnet resets can remove the whole deployment, so preserve external audit evidence and treat a reset as an explicit demo lifecycle event. [Stellar persistent storage](https://developers.stellar.org/docs/build/guides/storage/use-persistent)
 
@@ -83,11 +84,10 @@ stellar contract info interface --wasm contracts/target/wasm32v1-none/release/se
 stellar contract info env-meta --wasm contracts/target/wasm32v1-none/release/sertao_climate.wasm
 ```
 
-The additional host test takes two separately compiled binaries of v1. Building the replacement with a different optimization setting exercises a real executable-hash change inside the local SDK host. The Testnet deployment and the live upgrade to a behaviorally different release are reserved for later phases.
+The compatibility test takes the original v1 WASM and the Caatinga-built v2 WASM. It records data under v1, upgrades the executable and tests the original methods, duplicate guards, permissions and v2 aggregate. The deployed v1 executable is obtainable by its hash while its Testnet code entry remains live. [Build and evidence instructions](contract-upgrade.md#prepare-and-inspect)
 
 ```powershell
-$env:CLIMATE_WASM = (Resolve-Path contracts/target/wasm32v1-none/release/sertao_climate.wasm).Path
-cargo build --manifest-path contracts/Cargo.toml --locked --release --target wasm32v1-none --target-dir contracts/target/upgrade-fixture --config 'profile.release.opt-level="s"'
-$env:CLIMATE_REPLACEMENT_WASM = (Resolve-Path contracts/target/upgrade-fixture/wasm32v1-none/release/sertao_climate.wasm).Path
-cargo test --manifest-path contracts/Cargo.toml --locked --lib upgrades_compiled_wasm_locally_and_preserves_records -- --ignored --test-threads=1
+$env:CLIMATE_V1_WASM = (Resolve-Path 'target/climate-upgrade-evidence/v1.wasm').Path
+$env:CLIMATE_V2_WASM = (Resolve-Path 'contracts/target/wasm32v1-none/release/sertao_climate.wasm').Path
+cargo test --manifest-path contracts/Cargo.toml --locked --workspace --all-features -- --include-ignored
 ```

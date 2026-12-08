@@ -1,0 +1,180 @@
+{
+  "network": "testnet",
+  "rpc": "https://soroban-testnet.stellar.org",
+  "protocol": 30,
+  "minimum_wasm_protocol": 26,
+  "contract_id": "CA4ASAOXZGNNWLXZ2BKMBFT6JIJLZ5F74AJ3ZBKUB7BHJTZO4Q4UWWAA",
+  "versions": {
+    "before": {
+      "logical": 1,
+      "wasm_sha256": "cf89fc0b60d0e35fcc808100797ebadf2361fa154c2dd57fe3603e37219e00b1",
+      "artifact_revision": "ed95798a97522322d8ecafe137e117c81d8d86de2b6858d1289e6d6fc9859550"
+    },
+    "after": {
+      "logical": 2,
+      "wasm_sha256": "ee74c2803a55b9840b7db865a84d15e983cff7ca6ce294c67707997e6c9fb2b0",
+      "artifact_revision": "a8d78b0673f3973d7e47433ea7b6aaf93d4c81933d83d2d0980e6154ac1a29a3"
+    }
+  },
+  "roles": {
+    "version": 2,
+    "admin": "GDJZEPORRC2L4VAWIIEYL7YDDPV3RL66UY5S3F6R33VNPBYLF5QM2PLW",
+    "operators": {
+      "benefits": "GAQO5V5OXF5U2RDRTPDPGLN2D7R65CMZJKIIVDYE4ZETNJXEUGPD7F5E",
+      "climate": "GAZ6AZKMLI5XOEJPHRG5AQOECHKETH5PURNWO6Y2FZ3NHYWUMY4HWPDJ"
+    }
+  },
+  "caatinga": {
+    "version": "3.14.1",
+    "artifact": "../caatinga.artifacts.json",
+    "upgrade_strategy": "in-place",
+    "history": [
+      {
+        "contractId": "CA4ASAOXZGNNWLXZ2BKMBFT6JIJLZ5F74AJ3ZBKUB7BHJTZO4Q4UWWAA",
+        "wasmHash": "cf89fc0b60d0e35fcc808100797ebadf2361fa154c2dd57fe3603e37219e00b1",
+        "deployedAt": "2026-12-07T20:57:22.165Z",
+        "supersededAt": "2026-12-08T00:51:20.100Z",
+        "reason": "upgrade",
+        "upgradeType": "in-place",
+        "metadata": {
+          "rustcVersion": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+          "caatingaVersion": "3.14.1",
+          "network": "testnet",
+          "timestamp": "2026-12-07T20:57:22.162Z",
+          "checksum": "cf89fc0b60d0e35fcc808100797ebadf2361fa154c2dd57fe3603e37219e00b1"
+        }
+      }
+    ]
+  },
+  "transactions": {
+    "wasm_upload": {
+      "hash": "5d77f07e697379e308e79a1f244d3d09ba5163d263fe0c1083f183d42e094596",
+      "ledger": 6133484,
+      "closed_at": "2026-12-08T00:51:09Z",
+      "source": "GDCB7VSKXURND45NXN3GMPLNZEGQLVQ5XIYUDO24R5G2BBKKJANADPFU",
+      "result": "SUCCESS",
+      "fee_stroops": 16922793,
+      "fee_test_xlm": "1.6922793",
+      "receipt": "https://horizon-testnet.stellar.org/transactions/5d77f07e697379e308e79a1f244d3d09ba5163d263fe0c1083f183d42e094596"
+    },
+    "in_place_upgrade": {
+      "hash": "1ca22ca82ad7dc467202281f2c6d3ee00053b3e9beaf4ca048b25af131b5d814",
+      "ledger": 6133486,
+      "closed_at": "2026-12-08T00:51:19Z",
+      "source": "GDJZEPORRC2L4VAWIIEYL7YDDPV3RL66UY5S3F6R33VNPBYLF5QM2PLW",
+      "result": "SUCCESS",
+      "fee_stroops": 4307,
+      "fee_test_xlm": "0.0004307",
+      "receipt": "https://horizon-testnet.stellar.org/transactions/1ca22ca82ad7dc467202281f2c6d3ee00053b3e9beaf4ca048b25af131b5d814"
+    }
+  },
+  "preserved": {
+    "region_id": 2611101,
+    "utc_period": {
+      "start_day": 20780,
+      "end_day_exclusive": 20787,
+      "week_start": "2026-11-23",
+      "end_exclusive": "2026-11-30"
+    },
+    "indicator": {
+      "ledger": 6132882,
+      "hash": "0c6c7d6b33e6520680667ed2c7900755f6dea067d5d1fd5ee6670a5049c4db73",
+      "receipt": "https://horizon-testnet.stellar.org/transactions/0c6c7d6b33e6520680667ed2c7900755f6dea067d5d1fd5ee6670a5049c4db73",
+      "record": {
+        "rain_centi_mm": 0,
+        "dry_days": 7,
+        "policy_version": 1,
+        "risk": "Severe",
+        "evidence_ref": "56382f3818edd4c33efef1d5bbfaade63b333be8a4e6cdbd3afc4ed63dec7a3a"
+      }
+    },
+    "benefit": {
+      "ledger": 6132885,
+      "hash": "c7ae32225e3b09ac20ac2322f0675f7a5ba3e0c021aef101398bd6edd9624647",
+      "receipt": "https://horizon-testnet.stellar.org/transactions/c7ae32225e3b09ac20ac2322f0675f7a5ba3e0c021aef101398bd6edd9624647",
+      "record": {
+        "region_id": 2611101,
+        "amount": 200,
+        "policy_version": 1
+      },
+      "synthetic_beneficiary_id": "eb00e61d2868df9a811295d6e81c9e0285486ab851b3ea0e7c08381d93a32fb8"
+    },
+    "decision_status": "Eligible",
+    "weather_raw_sha256": "628b736296cf424a2798de543053755f61d58b07f7d6cb199c674ca5a3c7264a",
+    "original_weather_bytes_unchanged": true,
+    "local_history_events_before": 13,
+    "local_history_events_after": 13,
+    "replayed_job_and_history_unchanged": true
+  },
+  "timeline": {
+    "same_api_process": true,
+    "before": {
+      "observed_at": "2026-12-08T00:50:12.387635+00:00",
+      "ledger": 6133471,
+      "ledger_closed_at": "2026-12-08T00:50:04Z",
+      "instance_live_until": 6251637,
+      "wasm_live_until": 6251615
+    },
+    "during": {
+      "method": "live_v2_with_intentionally_retained_v1_api_artifact",
+      "status": {
+        "http": 503,
+        "code": "artifact_stale"
+      },
+      "indicator": {
+        "http": 503,
+        "code": "artifact_stale"
+      },
+      "benefit": {
+        "http": 503,
+        "code": "artifact_stale"
+      },
+      "decision": {
+        "http": 200,
+        "code": null
+      },
+      "history": {
+        "http": 200,
+        "code": null
+      },
+      "readiness": {
+        "http": 200,
+        "code": null
+      },
+      "observed_at": "2026-12-08T00:51:23.135526+00:00",
+      "worker": {
+        "state": "Pending",
+        "error": "artifact_stale",
+        "attempts": 0,
+        "transaction_hash": null
+      }
+    },
+    "after": {
+      "observed_at": "2026-12-08T00:51:30.468040+00:00",
+      "ledger": 6133486,
+      "ledger_closed_at": "2026-12-08T00:51:19Z",
+      "instance_live_until": 6251637,
+      "wasm_live_until": 6254443,
+      "worker": {
+        "states": [
+          "Reconciled",
+          "Reconciled"
+        ],
+        "submissions": 0
+      },
+      "duplicate_simulation": {
+        "error": "BenefitExists",
+        "contract_error": 11,
+        "submitted": false
+      },
+      "unsigned_write_preflight": {
+        "region_id": 2612208,
+        "operation": "record_indicator",
+        "result": "prepared",
+        "signed": false,
+        "submitted": false,
+        "record_remained_absent": true
+      }
+    }
+  }
+}

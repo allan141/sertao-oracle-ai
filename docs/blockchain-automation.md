@@ -12,7 +12,7 @@ Accounting rule 1 assigns 100 units for `High` and 200 for `Severe`. The API acc
 
 ## Queue and reconciliation
 
-SQLite schema 3 migrates transactionally. The job key hashes the program, beneficiary ID and Unix-day bounds. SQLite also enforces uniqueness on beneficiary and week. Repeated requests and later versions of evidence or policy retain the original job. Each job freezes the decision, accounting rule, amount and Caatinga revision. Preserve the original SQLite file with a SQLite-consistent backup to retain enrollment and idempotency across installations.
+The SQLite schema migrates transactionally. The job key hashes the program, beneficiary ID and Unix-day bounds. SQLite also enforces uniqueness on beneficiary and week. Repeated requests and later versions of evidence or policy retain the original job. Each job freezes the decision, accounting rule, amount and Caatinga revision. Schema 4 keeps the actual execution revision and WASM hash separately. A pending job can resume against the verified in-place successor at the same address. Preserve the original SQLite file with a SQLite-consistent backup to retain enrollment and idempotency across installations. [Verified v1 to v2 recovery](contract-upgrade.md)
 
 | Operation state | Meaning |
 | --- | --- |
@@ -30,7 +30,7 @@ An existing exact record reconciles the operation. A divergent record blocks it.
 
 ## Operator isolation
 
-The worker accepts the official Stellar Testnet RPC and passphrase. It verifies the live protocol, ABI version, Wasm, roles, artifact revision and deployment TTL. It refuses restoration, checks available Testnet balance and caps envelope fees at 0.2 test XLM. Simulation must authorize the exact invocation from the source account and expose one writable key with the expected identity. Envelope time and ledger bounds limit validity.
+The worker accepts the official Stellar Testnet RPC and passphrase. It verifies the protocol, logical version, WASM, roles, artifact revision and deployment TTL. It pauses writes too near instance or code expiration, refuses restoration, checks the Testnet balance and caps envelope fees at 0.2 test XLM. The simulation must authorize the exact invocation from the source account, include the validated executable and instance in its read footprint and expose one writable key with the expected identity. Envelope time and ledger bounds limit validity.
 
 `sertao-testnet-climate` signs indicators and `sertao-testnet-benefits` signs benefits through the dedicated Stellar CLI configuration and the Windows secure store. The CLI receives the unsigned envelope via stdin. The worker verifies the signature and confirms the envelope hash against the original. The worker has no upgrade signer. SQLite stores public audit metadata and no private key or signed envelope. [Stellar RPC submission](https://developers.stellar.org/docs/data/apis/rpc/api-reference/methods/sendTransaction) · [Stellar RPC transaction lookup](https://developers.stellar.org/docs/data/apis/rpc/api-reference/methods/getTransaction)
 

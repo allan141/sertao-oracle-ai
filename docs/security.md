@@ -44,3 +44,8 @@
 - Local token authentication protects enrollment and job creation. Enrollment creates a random synthetic ID bound to a region and program. The worker independently verifies the authorizing evidence and policy.
 - Each Testnet operator signs through its dedicated Windows secure-store alias. The worker verifies the signature for the matching role. The upgrade administrator stays outside the worker.
 - The worker verifies the live deployment and write scope, caps fees and persists the transaction hash before transmission. Divergent data blocks new writes. Ambiguous results require reconciliation. [Worker controls](blockchain-automation.md#operator-isolation)
+
+## Controls during a contract upgrade
+
+- An unprivileged Testnet account pays the WASM upload fee. The upgrade launcher permits one invocation of the exact contract and reviewed hash through the existing secure-store administrator alias.
+- The worker pins the executable to its read footprint, reserves enough ledgers before TTL expiration and pauses while the artifact and live WASM disagree. The verified same-instance successor can reconcile an existing job with its original keys and transaction history. [Upgrade verification](contract-upgrade.md)

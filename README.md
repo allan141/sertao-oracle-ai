@@ -23,13 +23,13 @@ The prototype will fetch precipitation and temperature data from Open-Meteo, cal
 | Deployment | Caatinga for deployment, versioned artifacts and an in-place contract upgrade |
 | Dashboard | Lightweight web interface backed by the project's API |
 
-The backend will resolve contract addresses from Caatinga's versioned artifacts and keep using a compatible contract interface through a real Testnet upgrade. See [architecture](docs/architecture.md) and [security](docs/security.md).
+The backend resolves its contract through Caatinga's versioned artifact and verifies that the live executable matches before using it. [Architecture](docs/architecture.md) · [Security](docs/security.md)
 
 ## Status and limitations
 
-Phase 03 delivers a [local FastAPI backend](docs/backend.md) with historical ERA5 collection for three demo municipalities, versioned drought eligibility, and SQLite audit records. Phase 04 adds a [bilingual explanation agent](docs/ai-agent.md) with verified Gemini generation in Portuguese and English and a local fallback. Phase 05 adds a [Testnet worker](docs/blockchain-automation.md) that resolves the live `climate` contract through the [Caatinga artifact](caatinga.artifacts.json) and records and reconciles indicators and benefits for synthetic beneficiaries. See the [Caatinga deployment guide](docs/caatinga-deployment.md) for the original deployment evidence.
+Phase 03 delivers a [local FastAPI backend](docs/backend.md) with historical ERA5 data, versioned drought eligibility and SQLite audit records. Phase 04 adds a [bilingual explanation agent](docs/ai-agent.md) with verified Gemini generation and a local fallback. Phase 05 adds a [Testnet worker](docs/blockchain-automation.md) for climate indicators and synthetic benefit records. Phase 06 completed the [in-place v1 to v2 upgrade](docs/contract-upgrade.md), preserving the contract address, operator roles and prior records. [Original deployment](docs/caatinga-deployment.md) · [Public upgrade evidence](deployments/testnet-climate-v2.json)
 
-The v1 Testnet contract records simulated benefits as accounting entries with no monetary value. The prototype offers no insurance coverage or agricultural advice. Gridded weather products can miss farm-level conditions, and AI explanations can contain errors. The API exposes the evidence and policy version behind each decision.
+The Testnet contract records simulated benefits as accounting entries with no monetary value. The prototype offers no insurance coverage or agricultural advice. Gridded weather products can miss farm-level conditions, and AI explanations can contain errors. The API exposes the evidence and policy version behind each decision.
 
 ## Roadmap
 

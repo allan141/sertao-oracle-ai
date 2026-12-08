@@ -2,6 +2,8 @@
 
 The [Caatinga configuration](../caatinga.config.ts) uses the `climate` contract in the `contracts/` Cargo workspace. Its only configured network is Stellar Testnet, with the SDF public RPC and the `Test SDF Network ; September 2015` passphrase. The [Caatinga-generated artifact](../caatinga.artifacts.json) is the source of the contract ID and WASM hash at `networks.testnet.contracts.climate`. The prototype uses test XLM for infrastructure fees and its benefits are accounting records.
 
+This guide records the original v1 deployment. The active instance now runs v2 under the original address. [Phase 06 upgrade procedure and evidence](contract-upgrade.md)
+
 ## Toolchain and identities
 
 Use PowerShell 7.3+, Node.js 22+ and the versions in the project's lockfiles. The deployment was exercised with Node.js 24.11.1, npm 11.6.2, Caatinga CLI and core 3.14.1, Stellar CLI 28.0.0, Rust and Cargo 1.100.1, and Soroban SDK 26.1.0. Activate the [local Rust and Stellar tools](progress.md#phase-01-windows-toolchain) or make equivalent binaries available on the session's `PATH`. Use the `wasm32v1-none` target. [Caatinga getting started](https://github.com/Dione-b/caatinga/blob/74b257840e065a4f51f5278fa395c119cc670e41/docs/getting-started.md) · [Stellar contract setup](https://developers.stellar.org/docs/build/smart-contracts/getting-started/setup)
