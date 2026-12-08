@@ -19,11 +19,12 @@ from stellar_sdk.operation import InvokeHostFunction
 
 from .artifacts import Deployment
 from .automation_store import Kind
-from .chain import TESTNET_PASSPHRASE, ChainReader, ChainStatus
+from .chain import TESTNET_PASSPHRASE, ChainReader, ChainStatus, code_key, instance_key
 from .domain import Problem
 
 ALIASES = {"indicator": "sertao-testnet-climate", "benefit": "sertao-testnet-benefits"}
 MAX_FEE_STROOPS = 2_000_000
+MAX_TX_LEDGER_AGE = 24
 RETRYABLE_REJECTIONS = {
     xdr.TransactionResultCode.txBAD_SEQ: "operator_bad_sequence",
     xdr.TransactionResultCode.txINSUFFICIENT_FEE: "transaction_insufficient_fee",
@@ -111,6 +112,11 @@ def verify_roles(status: ChainStatus) -> None:
         raise Problem("artifact_operator_mismatch")
 
 
+def verify_write_window(status: ChainStatus) -> None:
+    if min(status.instance_live_until, status.wasm_live_until) <= status.ledger + MAX_TX_LEDGER_AGE + 5:
+        raise Problem("contract_ttl_too_close")
+
+
 class StellarWriter(ChainReader):
     def rpc(self, method: str, **params) -> dict:
         if method in ("getTransaction", "sendTransaction"):
@@ -147,7 +153,7 @@ class StellarWriter(ChainReader):
         envelope = (TransactionBuilder(Account(operator, account.seq_num.sequence_number.int64), TESTNET_PASSPHRASE,
                                        base_fee=1_000 * 2**(attempt - 1))
                     .append_invoke_contract_function_op(deployment.contract_id, f"record_{kind}", args)
-                    .set_timeout(120).set_ledger_bounds(0, ledger + 24).build())
+                    .set_timeout(120).set_ledger_bounds(0, ledger + MAX_TX_LEDGER_AGE).build())
         response = self.rpc("simulateTransaction", transaction=envelope.to_xdr(), authMode="record")
         if response.get("restorePreamble"):
             raise Problem("contract_state_requires_restore")
@@ -170,6 +176,9 @@ class StellarWriter(ChainReader):
                     or root.function.contract_fn != operation.host_function.invoke_contract or root.sub_invocations):
                 raise Problem("unexpected_write_authorization")
             write_key, = data.resources.footprint.read_write
+            read_keys = data.resources.footprint.read_only
+            if code_key(deployment.wasm_hash) not in read_keys or instance_key(deployment.contract_id) not in read_keys:
+                raise Problem("unexpected_write_executable")
             contract_data = write_key.contract_data
             expected_key = xdr.SCVec([scval.to_symbol(kind.capitalize()), args[0]])
             if (contract_data is None or operation.host_function.invoke_contract is None

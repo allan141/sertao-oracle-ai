@@ -8,7 +8,7 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from .ai_store import SCHEMA_V2
-from .automation_store import SCHEMA_V3
+from .automation_store import SCHEMA_V3, SCHEMA_V4
 from .domain import POLICY, REGIONS, Metrics, Policy, Status, Week, utc_now
 from .weather import Evidence, Snapshot
 
@@ -111,14 +111,14 @@ class Store:
             db.execute("PRAGMA journal_mode = WAL")
             db.execute("BEGIN IMMEDIATE")
             version = db.execute("PRAGMA user_version").fetchone()[0]
-            if version not in (0, 1, 2, 3):
+            if version not in (0, 1, 2, 3, 4):
                 raise RuntimeError("unsupported SQLite schema version")
-            for migration in (SCHEMA, SCHEMA_V2, SCHEMA_V3)[version:]:
+            for migration in (SCHEMA, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4)[version:]:
                 # Individual statements keep migration and its version marker in one transaction.
                 for statement in migration.strip().rstrip(";").split(";"):
                     db.execute(statement)
-            if version < 3:
-                db.execute("PRAGMA user_version = 3")
+            if version < 4:
+                db.execute("PRAGMA user_version = 4")
             for region in REGIONS.values():
                 db.execute("INSERT INTO regions VALUES (?, ?) ON CONFLICT DO NOTHING", (region.id, region.model_dump_json()))
             db.execute("INSERT INTO policies VALUES (?, ?) ON CONFLICT DO NOTHING", (POLICY.version, POLICY.model_dump_json()))

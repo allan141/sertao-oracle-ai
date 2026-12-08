@@ -80,6 +80,14 @@ class Deployment(BaseModel):
     recorded_climate: str | None = Field(default=None, exclude=True)
     recorded_benefits: str | None = Field(default=None, exclude=True)
 
+    def upgraded_from(self, wasm_hash: str) -> bool:
+        if not self.history:
+            return False
+        previous = self.history[-1]
+        return (previous.upgradeType == "in-place" and previous.contractId == self.contract_id
+                and previous.wasmHash == wasm_hash and wasm_hash != self.wasm_hash
+                and previous.deployedAt < self.deployed_at)
+
 
 def account_field(value: object) -> str | None:
     return value if isinstance(value, str) and StrKey.is_valid_ed25519_public_key(value) else None

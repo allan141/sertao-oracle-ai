@@ -77,6 +77,12 @@ CREATE TABLE automation_events (
 CREATE INDEX automation_events_by_job ON automation_events (job_id, id);
 CREATE INDEX automation_jobs_by_ready ON automation_jobs (ready_at, created_at, id);
 """
+SCHEMA_V4 = """
+ALTER TABLE automation_operations ADD COLUMN execution_revision TEXT;
+ALTER TABLE automation_operations ADD COLUMN execution_wasm_hash TEXT;
+ALTER TABLE automation_events ADD COLUMN execution_revision TEXT;
+ALTER TABLE automation_events ADD COLUMN execution_wasm_hash TEXT;
+"""
 
 
 class Beneficiary(BaseModel):
@@ -95,6 +101,8 @@ class Operation(BaseModel):
     ledger: int | None
     fee_stroops: int | None
     operator: str | None
+    execution_revision: str | None = None
+    execution_wasm_hash: str | None = None
 
 
 class AutomationJob(BaseModel):
@@ -123,6 +131,8 @@ class AutomationEvent(BaseModel):
     ledger: int | None
     fee_stroops: int | None
     operator: str | None
+    execution_revision: str | None = None
+    execution_wasm_hash: str | None = None
 
 
 class EventPage(BaseModel):
@@ -264,8 +274,10 @@ class Queue:
     @staticmethod
     def event(db: sqlite3.Connection, job_id: str, kind: Kind, now: datetime, correlation: str) -> None:
         db.execute("""INSERT INTO automation_events
-                      (job_id, kind, at, correlation_id, state, code, attempt, tx_hash, ledger, fee_stroops, operator)
-                      SELECT job_id, kind, ?, ?, state, code, attempts, tx_hash, ledger, fee_stroops, operator
+                      (job_id, kind, at, correlation_id, state, code, attempt, tx_hash, ledger, fee_stroops, operator,
+                       execution_revision, execution_wasm_hash)
+                      SELECT job_id, kind, ?, ?, state, code, attempts, tx_hash, ledger, fee_stroops, operator,
+                             execution_revision, execution_wasm_hash
                       FROM automation_operations WHERE job_id = ? AND kind = ?""",
                    (now.isoformat(), correlation, job_id, kind))
 
@@ -275,8 +287,10 @@ class Queue:
             self.renew(db, lease, now)
             db.execute("""UPDATE automation_operations SET state = ?, attempts = ?, reconciliation_checks = ?,
                           code = ?, tx_hash = ?,
-                          ledger = ?, fee_stroops = ?, operator = ? WHERE job_id = ? AND kind = ?""",
+                          ledger = ?, fee_stroops = ?, operator = ?, execution_revision = ?, execution_wasm_hash = ?
+                          WHERE job_id = ? AND kind = ?""",
                        (operation.state, operation.attempts, operation.reconciliation_checks, operation.code,
                         operation.tx_hash, operation.ledger, operation.fee_stroops, operation.operator,
+                        operation.execution_revision, operation.execution_wasm_hash,
                         lease.job_id, operation.kind))
             self.event(db, lease.job_id, operation.kind, now, lease.correlation_id)

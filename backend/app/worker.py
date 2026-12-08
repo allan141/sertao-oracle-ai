@@ -21,13 +21,23 @@ from .automation_store import (
     Operation,
     Queue,
 )
-from .chain import OnChainBenefit, OnChainIndicator, benefit_key, indicator_key
+from .chain import (
+    ChainStatus,
+    OnChainBenefit,
+    OnChainIndicator,
+    benefit_key,
+    indicator_key,
+)
 from .domain import Problem, Week, utc_now
-from .stellar_writer import CliSigner, StellarWriter, verify_roles
+from .stellar_writer import CliSigner, StellarWriter, verify_roles, verify_write_window
 from .storage import Store
 
 COMPLETED = ("Confirmed", "Reconciled")
 TRANSIENT = {"rpc_timeout", "rpc_transport_error", "rpc_http_error", "rpc_error", "write_simulation_failed"}
+UPGRADE_PAUSES = {
+    "artifact_stale", "artifact_ahead_of_contract", "artifact_changed_during_read",
+    "artifact_changed_during_operation", "contract_ttl_too_close",
+}
 MAX_RECONCILIATIONS = 5
 
 
@@ -54,10 +64,10 @@ class Worker:
         self.queue.record(lease, updated, self.clock())
         return updated
 
-    def target(self, job: AutomationJob, deployment: Deployment) -> None:
-        if ((deployment.contract_id, deployment.wasm_hash, deployment.revision) !=
-                (job.contract_id, job.wasm_hash, job.artifact_revision)):
-            raise Problem("automation_artifact_changed")
+    @staticmethod
+    def pin(expected: Deployment, current: Deployment) -> None:
+        if expected.revision != current.revision:
+            raise Problem("artifact_changed_during_operation")
 
     def intent(self, job: AutomationJob) -> Intent:
         beneficiary = self.queue.beneficiary(job.beneficiary_id)
@@ -69,21 +79,27 @@ class Worker:
             raise Problem("automation_intent_mismatch")
         return Intent(job, beneficiary, week, indicator, benefit)
 
-    def compare(self, intent: Intent, operation: Operation) -> bool | None:
+    def compare(self, intent: Intent, operation: Operation, deployment: Deployment) -> bool | None:
         if operation.kind == "indicator":
             indicator = self.chain.indicator(intent.beneficiary.region_id, intent.week)
-            self.target(intent.job, indicator.deployment)
+            self.pin(deployment, indicator.deployment)
             return None if indicator.indicator is None else indicator.indicator == intent.indicator
         benefit = self.chain.benefit(intent.beneficiary.id, intent.week)
-        self.target(intent.job, benefit.deployment)
+        self.pin(deployment, benefit.deployment)
         return None if benefit.benefit is None else benefit.benefit == intent.benefit
 
-    def validate_target(self, intent: Intent) -> tuple[Deployment, str, str]:
-        self.target(intent.job, self.chain.artifacts.resolve())
+    def validate_target(self, job: AutomationJob) -> ChainStatus:
+        deployment = self.chain.artifacts.resolve()
+        original = (deployment.revision, deployment.wasm_hash) == (job.artifact_revision, job.wasm_hash)
+        if (deployment.contract_id != job.contract_id
+                or (not original and not deployment.upgraded_from(job.wasm_hash))):
+            raise Problem("automation_artifact_changed")
         status = self.chain.status()
-        self.target(intent.job, status.deployment)
+        self.pin(deployment, status.deployment)
+        if not original and status.version != 2:
+            raise Problem("automation_upgrade_version_incompatible")
         verify_roles(status)
-        return status.deployment, status.operators.climate, status.operators.benefits
+        return status
 
     @staticmethod
     def arguments(intent: Intent, operation: Operation) -> list[xdr.SCVal]:
@@ -97,7 +113,7 @@ class Worker:
             "evidence_ref": scval.to_bytes(bytes.fromhex(value.evidence_ref)),
         })]
 
-    def reconcile(self, lease: Lease, intent: Intent, operation: Operation, *,
+    def reconcile(self, lease: Lease, intent: Intent, operation: Operation, deployment: Deployment, *,
                   rejected: str | None = None, retryable: bool = False, await_receipt: bool = False) -> Operation:
         tx_hash = operation.tx_hash
         if tx_hash is None:
@@ -105,13 +121,13 @@ class Worker:
         try:
             receipt = self.chain.receipt(tx_hash)
         except Problem:
-            match = self.compare(intent, operation)
+            match = self.compare(intent, operation, deployment)
             if match is None:
                 raise
             state = "Reconciled" if match else "Blocked"
             code = "matching_record_verified" if match else f"{operation.kind}_conflict"
             return self.update(lease, operation, state=state, code=code)
-        match = self.compare(intent, operation)
+        match = self.compare(intent, operation, deployment)
         ledger = receipt.ledger
         fee = receipt.fee_stroops if receipt.fee_stroops is not None else operation.fee_stroops
         if match is False:
@@ -132,7 +148,8 @@ class Worker:
             if retryable and operation.attempts < MAX_ATTEMPTS:
                 self.update(lease, operation, code=rejected)
                 return self.update(lease, operation, state="Pending", code="retry_after_definitive_rejection",
-                                   tx_hash=None, fee_stroops=None, operator=None)
+                                   tx_hash=None, fee_stroops=None, operator=None,
+                                   execution_revision=None, execution_wasm_hash=None)
             return self.update(lease, operation, state="Failed", code=rejected)
         code = "verified_transaction_record_unavailable" if receipt.state == "SUCCESS" else "transaction_unresolved"
         return self.update(lease, operation, state="Unknown", code=code, ledger=ledger, fee_stroops=fee)
@@ -143,8 +160,8 @@ class Worker:
                 operation = self.update(lease, operation, reconciliation_checks=operation.reconciliation_checks + 1,
                                         code="reconciliation_started")
                 intent = self.intent(job)
-                self.validate_target(intent)
-                return self.reconcile(lease, intent, operation)
+                status = self.validate_target(job)
+                return self.reconcile(lease, intent, operation, status.deployment)
             if review_only:
                 return operation
             if operation.attempts >= MAX_ATTEMPTS:
@@ -152,44 +169,56 @@ class Worker:
             operation = self.update(lease, operation, state="Processing", attempts=operation.attempts + 1,
                                     code="preflight_started")
             intent = self.intent(job)
-            deployment, climate, benefits = self.validate_target(intent)
-            match = self.compare(intent, operation)
+            status = self.validate_target(job)
+            deployment = status.deployment
+            match = self.compare(intent, operation, deployment)
             if match is not None:
                 state = "Reconciled" if match else "Blocked"
                 code = "matching_record_verified" if match else f"{operation.kind}_conflict"
-                return self.update(lease, operation, state=state, code=code)
+                return self.update(lease, operation, state=state, code=code,
+                                   execution_revision=deployment.revision, execution_wasm_hash=deployment.wasm_hash)
             if operation.kind == "benefit":
                 indicator_op = job.operations[0]
-                if self.compare(intent, indicator_op) is not True:
+                if self.compare(intent, indicator_op, deployment) is not True:
                     raise Problem("indicator_verification_lost")
             else:
-                benefit_match = self.compare(intent, job.operations[1])
+                benefit_match = self.compare(intent, job.operations[1], deployment)
                 if benefit_match is not None:
                     raise Problem("indicator_verification_lost" if benefit_match else "benefit_conflict")
-            operator = climate if operation.kind == "indicator" else benefits
+            verify_write_window(status)
+            operator = status.operators.climate if operation.kind == "indicator" else status.operators.benefits
             args = self.arguments(intent, operation)
             unsigned = self.chain.prepare(deployment, operation.kind, operator, args, operation.attempts)
             signed = self.signer.sign(operation.kind, operator, unsigned)
-            self.validate_target(intent)
+            self.pin(deployment, self.chain.artifacts.resolve())
+            current = self.validate_target(job)
+            self.pin(deployment, current.deployment)
+            verify_write_window(current)
+            self.pin(deployment, self.chain.artifacts.resolve())
             operation = self.update(lease, operation, state="Unknown", code="intent_persisted_before_send",
-                                    tx_hash=signed.hash_hex(), fee_stroops=signed.transaction.fee, operator=operator)
-            self.target(job, self.chain.artifacts.resolve())
-            self.queue.guard(lease, self.clock())
+                                    tx_hash=signed.hash_hex(), fee_stroops=signed.transaction.fee, operator=operator,
+                                    execution_revision=deployment.revision, execution_wasm_hash=deployment.wasm_hash)
             submission = self.chain.submit(signed)
             operation = self.update(lease, operation, code=submission.code)
             if submission.state in ("retryable", "rejected"):
-                return self.reconcile(lease, intent, operation, rejected=submission.code,
+                return self.reconcile(lease, intent, operation, deployment, rejected=submission.code,
                                       retryable=submission.state == "retryable")
             for interval in (1.0, 2.0, 3.0):
                 self.queue.guard(lease, self.clock())
                 self.wait(interval)
-                operation = self.reconcile(lease, intent, operation, await_receipt=interval < 3.0)
+                operation = self.reconcile(lease, intent, operation, deployment, await_receipt=interval < 3.0)
                 if operation.state != "Unknown":
                     break
             return operation
         except Problem as exc:
             if exc.code == "automation_lease_lost":
                 raise
+            if exc.code in UPGRADE_PAUSES:
+                if operation.state == "Unknown":
+                    return self.update(lease, operation, code=exc.code,
+                                       reconciliation_checks=max(0, operation.reconciliation_checks - 1))
+                return self.update(lease, operation, state="Pending", code=exc.code,
+                                   attempts=max(0, operation.attempts - 1))
             if operation.state == "Unknown":
                 return self.update(lease, operation, code=exc.code)
             if exc.code in TRANSIENT:
@@ -213,7 +242,8 @@ class Worker:
                 updated = self.step(lease, job, operation, review_only=review_job is not None)
                 if updated.state in ("Pending", "Unknown"):
                     count = max(updated.attempts, updated.reconciliation_checks)
-                    delay = min(60.0, 2.0**min(count, 6) + uniform(0.0, 1.0))
+                    backoff = 10.0 if updated.code in UPGRADE_PAUSES else 2.0**min(count, 6)
+                    delay = min(60.0, backoff + uniform(0.0, 1.0))
                     if updated.reconciliation_checks >= MAX_RECONCILIATIONS:
                         delay = float("inf")
                 if updated.state not in COMPLETED or review_job is not None:

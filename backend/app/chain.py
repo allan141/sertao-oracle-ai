@@ -21,6 +21,7 @@ from .transport import RemoteFailure, request_json
 
 RPC_URL = "https://soroban-testnet.stellar.org"
 TESTNET_PASSPHRASE = Network.TESTNET_NETWORK_PASSPHRASE
+SUPPORTED_VERSIONS = (1, 2)
 
 
 class Operators(BaseModel):
@@ -75,6 +76,18 @@ def indicator_key(region_id: int, week: Week) -> xdr.SCVal:
 
 def benefit_key(beneficiary_id: str, week: Week) -> xdr.SCVal:
     return scval.to_struct({"beneficiary_id": scval.to_bytes(bytes.fromhex(beneficiary_id)), "period": period_arg(week)})
+
+
+def instance_key(contract_id: str) -> xdr.LedgerKey:
+    return xdr.LedgerKey(xdr.LedgerEntryType.CONTRACT_DATA, contract_data=xdr.LedgerKeyContractData(
+        Address(contract_id).to_xdr_sc_address(), xdr.SCVal(xdr.SCValType.SCV_LEDGER_KEY_CONTRACT_INSTANCE),
+        xdr.ContractDataDurability.PERSISTENT,
+    ))
+
+
+def code_key(wasm_hash: str) -> xdr.LedgerKey:
+    return xdr.LedgerKey(xdr.LedgerEntryType.CONTRACT_CODE,
+                         contract_code=xdr.LedgerKeyContractCode(xdr.Hash(bytes.fromhex(wasm_hash))))
 
 
 @dataclass(frozen=True)
@@ -141,16 +154,10 @@ class ChainReader:
         protocol = network.get("protocolVersion")
         if type(protocol) is not int or protocol < 26:
             raise Problem("rpc_protocol_incompatible")
-        instance_key = xdr.LedgerKey(
-            xdr.LedgerEntryType.CONTRACT_DATA,
-            contract_data=xdr.LedgerKeyContractData(Address(deployment.contract_id).to_xdr_sc_address(),
-                                                    xdr.SCVal(xdr.SCValType.SCV_LEDGER_KEY_CONTRACT_INSTANCE),
-                                                    xdr.ContractDataDurability.PERSISTENT),
-        )
-        code_key = xdr.LedgerKey(xdr.LedgerEntryType.CONTRACT_CODE,
-                                 contract_code=xdr.LedgerKeyContractCode(xdr.Hash(bytes.fromhex(deployment.wasm_hash))))
-        ledger, entries = self.ledger_entries(instance_key, code_key)
-        instance = entries.get(instance_key.to_xdr())
+        contract_key = instance_key(deployment.contract_id)
+        wasm_key = code_key(deployment.wasm_hash)
+        ledger, entries = self.ledger_entries(contract_key, wasm_key)
+        instance = entries.get(contract_key.to_xdr())
         if instance is None:
             if deployment.recorded_admin:
                 public_id = Keypair.from_public_key(deployment.recorded_admin).xdr_account_id()
@@ -177,8 +184,8 @@ class ChainReader:
         except (KeyError, ValueError, TypeError, AttributeError, EOFError) as exc:
             raise Problem("rpc_decode_error") from exc
         if code != deployment.wasm_hash:
-            raise Problem("artifact_stale")
-        wasm = entries.get(code_key.to_xdr())
+            raise Problem("artifact_ahead_of_contract" if deployment.upgraded_from(code) else "artifact_stale")
+        wasm = entries.get(wasm_key.to_xdr())
         if wasm is None:
             self.probe_restoration(deployment, source)
             raise Problem("contract_wasm_inaccessible")
@@ -198,7 +205,7 @@ class ChainReader:
 
     def simulate(self, deployment: Deployment, source: str, method: str,
                  arguments: list[xdr.SCVal] | None = None) -> xdr.SCVal:
-        if method not in ("version", "get_admin", "get_operators", "get_indicator", "get_benefit"):
+        if method not in ("version", "get_admin", "get_operators", "get_contract_info", "get_indicator", "get_benefit"):
             raise ValueError("contract method is outside the read-only interface")
         unsigned = (TransactionBuilder(Account(source, 0), TESTNET_PASSPHRASE, base_fee=100)
                     .append_invoke_contract_function_op(deployment.contract_id, method, arguments)
@@ -225,25 +232,46 @@ class ChainReader:
     def ensure_revision(self, active: ActiveContract) -> None:
         if self.artifacts.resolve().revision != active.deployment.revision:
             raise Problem("artifact_changed_during_read")
+        current = self.active_contract()
+        if (current.deployment.revision != active.deployment.revision
+                or self.artifacts.resolve().revision != active.deployment.revision):
+            raise Problem("artifact_changed_during_read")
+
+    def contract_version(self, active: ActiveContract) -> int:
+        version_xdr = self.simulate(active.deployment, active.source, "version")
+        if version_xdr.type != xdr.SCValType.SCV_U32 or version_xdr.u32 is None:
+            raise Problem("contract_version_incompatible")
+        version = version_xdr.u32.uint32
+        if version not in SUPPORTED_VERSIONS:
+            raise Problem("contract_version_incompatible")
+        return version
 
     def status(self) -> ChainStatus:
         active = self.active_contract()
-        version_xdr = self.simulate(active.deployment, active.source, "version")
-        admin_xdr = self.simulate(active.deployment, active.source, "get_admin")
-        operators_xdr = self.simulate(active.deployment, active.source, "get_operators")
+        deployment = active.deployment
+        version = self.contract_version(active)
         try:
-            version = scval.to_native(version_xdr)
-            admin = public_account(scval.to_native(admin_xdr))
-            operators = scval.to_native(operators_xdr)
+            if version == 1:
+                admin = public_account(scval.to_native(self.simulate(deployment, active.source, "get_admin")))
+                operators = scval.to_native(self.simulate(deployment, active.source, "get_operators"))
+            else:
+                info = scval.to_native(self.simulate(deployment, active.source, "get_contract_info"))
+                if (not isinstance(info, dict) or set(info) != {"admin", "operators", "version"}
+                        or type(info["version"]) is not int or info["version"] != version):
+                    raise Problem("contract_info_inconsistent")
+                admin = public_account(info["admin"])
+                operators = info["operators"]
         except (ValueError, TypeError, AttributeError) as exc:
             raise Problem("rpc_decode_error") from exc
-        if version_xdr.type != xdr.SCValType.SCV_U32 or not isinstance(version, int) or version != 1:
-            raise Problem("contract_version_incompatible")
         if not isinstance(operators, dict) or set(operators) != {"climate", "benefits"}:
             raise Problem("rpc_decode_error")
         climate, benefits = public_account(operators["climate"]), public_account(operators["benefits"])
         if len({admin, climate, benefits}) != 3 or admin != active.source:
             raise Problem("contract_roles_inconsistent")
+        recorded = (deployment.recorded_admin, deployment.recorded_climate, deployment.recorded_benefits)
+        if any(expected is not None and expected != actual
+               for expected, actual in zip(recorded, (admin, climate, benefits), strict=True)):
+            raise Problem("artifact_operator_mismatch")
         self.ensure_revision(active)
         return ChainStatus(deployment=active.deployment, protocol=active.protocol, ledger=active.ledger,
                            instance_live_until=active.instance_ttl, wasm_live_until=active.wasm_ttl,
@@ -251,6 +279,7 @@ class ChainReader:
 
     def indicator(self, region_id: int, week: Week) -> ChainIndicator:
         active = self.active_contract()
+        self.contract_version(active)
         result = self.simulate(active.deployment, active.source, "get_indicator", [indicator_key(region_id, week)])
         self.ensure_revision(active)
         if result.type == xdr.SCValType.SCV_VOID:
@@ -275,6 +304,7 @@ class ChainReader:
 
     def benefit(self, beneficiary_id: str, week: Week) -> ChainBenefit:
         active = self.active_contract()
+        self.contract_version(active)
         result = self.simulate(active.deployment, active.source, "get_benefit", [benefit_key(beneficiary_id, week)])
         self.ensure_revision(active)
         if result.type == xdr.SCValType.SCV_VOID:
