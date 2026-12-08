@@ -134,6 +134,7 @@ class EventPage(BaseModel):
 class Lease:
     job_id: str
     token: str
+    correlation_id: str
 
 
 class Queue:
@@ -237,7 +238,7 @@ class Queue:
                 """, (review_job, at, review_job)).fetchone()
             if row is None:
                 return None
-            lease = Lease(row["id"], secrets.token_hex(16))
+            lease = Lease(row["id"], secrets.token_hex(16), secrets.token_hex(16))
             db.execute("UPDATE automation_jobs SET lease_token = ?, lease_until = ? WHERE id = ?",
                        (lease.token, at + LEASE_SECONDS, lease.job_id))
             return lease
@@ -278,4 +279,4 @@ class Queue:
                        (operation.state, operation.attempts, operation.reconciliation_checks, operation.code,
                         operation.tx_hash, operation.ledger, operation.fee_stroops, operation.operator,
                         lease.job_id, operation.kind))
-            self.event(db, lease.job_id, operation.kind, now, lease.token)
+            self.event(db, lease.job_id, operation.kind, now, lease.correlation_id)

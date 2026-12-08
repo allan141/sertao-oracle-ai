@@ -199,6 +199,7 @@ def test_lease_competition_and_expiration(scenario):
     with ThreadPoolExecutor(max_workers=2) as pool:
         leases = list(pool.map(lambda _: s.queue.claim(s.time[0]), range(2)))
     old, = [lease for lease in leases if lease]
+    assert old.token != old.correlation_id
     s.time[0] += timedelta(seconds=LEASE_SECONDS + 1)
     new = s.queue.claim(s.time[0])
     assert new.job_id == old.job_id == job.id
