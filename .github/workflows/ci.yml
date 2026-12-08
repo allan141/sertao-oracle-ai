@@ -1,0 +1,72 @@
+name: Repository CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14.0'
+      - run: |
+          python -m pip install --only-binary=:all: -r backend/requirements.lock
+          python -m pip install --only-binary=:all: ruff==0.17.6 mypy==2.4.1
+          python -m pip check
+      - run: python -m scripts.verify_repository --history
+      - run: |
+          python -m ruff check --config backend/pyproject.toml backend/app backend/tests scripts/verify_repository.py
+          python -m mypy --follow-imports=silent backend/app
+          python -m pytest -q -c backend/pyproject.toml backend/tests
+
+  dashboard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.11.1'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: |
+          for module in frontend/assets/*.mjs tests/frontend/*.mjs; do node --check "$module" || exit; done
+          npm run test:dashboard
+
+  soroban:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CARGO_BUILD_JOBS: '1'
+      RUSTUP_TOOLCHAIN: '1.100.1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component rustfmt --component clippy --target wasm32v1-none
+      - run: |
+          git worktree add --detach "$RUNNER_TEMP/v1" 5f53c8f735e2c1cf0856ba2ad6db6af6a0697f94
+          cargo fetch --locked --manifest-path "$RUNNER_TEMP/v1/contracts/Cargo.toml"
+          cargo fetch --locked --manifest-path contracts/Cargo.toml
+      - run: |
+          cargo fmt --manifest-path contracts/Cargo.toml --all --check
+          cargo clippy --manifest-path contracts/Cargo.toml --locked --offline --workspace --all-targets --all-features -- -D warnings
+      - run: |
+          cargo build --manifest-path "$RUNNER_TEMP/v1/contracts/Cargo.toml" --locked --offline --target wasm32v1-none --release
+          cargo build --manifest-path contracts/Cargo.toml --locked --offline --target wasm32v1-none --release
+          CLIMATE_V1_WASM="$RUNNER_TEMP/v1/contracts/target/wasm32v1-none/release/sertao_climate.wasm" \
+          CLIMATE_V2_WASM="$PWD/contracts/target/wasm32v1-none/release/sertao_climate.wasm" \
+          cargo test --manifest-path contracts/Cargo.toml --locked --offline --workspace --all-features -- --include-ignored
