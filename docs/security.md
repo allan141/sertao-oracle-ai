@@ -28,7 +28,8 @@
 
 ## Controls implemented in the local backend
 
-- Bind the API to loopback. Analysis is disabled until a local API token is configured. The server checks it via `X-Local-Token` and keeps it out of responses and the SQLite audit trail.
+- Bind the API to loopback. Configure a local token of 24 to 512 visible ASCII characters to authorize POST requests. The server checks a single `X-Local-Token` header before reading the JSON body and compares it in constant time.
+- The protected JSON routes accept up to 512 bytes and wait up to five seconds for body data. Local admission allows four concurrent POSTs and four RPC reads in separate pools. A saturated pool returns 429 with `Retry-After`.
 - Weather requests use fixed provider and model settings and server-defined public municipality coordinates. Stellar uses a fixed Testnet RPC URL and verifies the returned passphrase. Request fields cannot choose upstream URLs. Both clients limit response size and use timeouts, and reject redirects.
 - The Stellar adapter exposes only ledger reads and unsigned simulations. It rejects unexpected authorization, write footprints, restore requirements and malformed results. A stale or invalid artifact stops the current lookup.
 - SQLite stores public weather evidence, policy and decision records, and correlated errors. Use a local ignored database path. A provider outage or incomplete snapshot records `Blocked` without positive eligibility.
@@ -44,6 +45,7 @@
 - Local token authentication protects enrollment and job creation. Enrollment creates a random synthetic ID bound to a region and program. The worker independently verifies the authorizing evidence and policy.
 - Each Testnet operator signs through its dedicated Windows secure-store alias. The worker verifies the signature for the matching role. The upgrade administrator stays outside the worker.
 - The worker verifies the live deployment and write scope, caps fees and persists the transaction hash before transmission. Divergent data blocks new writes. Ambiguous results require reconciliation. [Worker controls](blockchain-automation.md#operator-isolation)
+- The CLI worker uses the published v1 deployment as a separate program ID anchor. Temporary read or parse failures pause the original job. An artifact pointing to a different program cannot authorize a submission.
 
 ## Controls during a contract upgrade
 
@@ -54,3 +56,7 @@
 
 - The loopback dashboard serves local assets under a same-origin Content Security Policy. It renders API values as text and derives receipt links from validated hashes on the fixed Testnet host.
 - The confirmation dialog clears the local API token from the form before submission. The request uses the existing header authentication and carries only the explanation language. The frontend uses no browser storage for secrets, and no click on a dashboard read view starts a blockchain transaction. [Dashboard authorization](dashboard.md#local-authorization)
+
+## Security validation
+
+Repository checks, verified CI runs, dependency findings and recovery evidence are tracked in the [Phase 08 audit](security-validation.md).

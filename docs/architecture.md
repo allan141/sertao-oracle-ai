@@ -26,3 +26,5 @@ Caatinga upgraded the original instance in place through the admin-authorized `u
 ## Operational dashboard
 
 FastAPI serves the bilingual dashboard and its local assets from the same origin. The browser queries the API for summary counts, paginated history, live Testnet verification and published upgrade evidence. Climate and blockchain reads have independent cached results and failure states. A confirmed explanation request is routed to the existing authenticated API. [Dashboard architecture and limits](dashboard.md)
+
+Protected mutations authenticate before parsing bounded JSON. Separate process-local admission pools isolate external chain reads and mutation requests from local dashboard reads. The worker checks the independently published program ID before it accepts a live Caatinga revision for sending. These controls and the failure-state evidence are described in the [Phase 08 audit](security-validation.md).

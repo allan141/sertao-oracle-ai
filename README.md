@@ -33,6 +33,8 @@ The Testnet contract records simulated benefits as accounting entries with no mo
 
 Run the local API and open `http://127.0.0.1:8000/dashboard` for climate, explanations, blockchain operations, audit, upgrade evidence and system checks. [Dashboard setup and validation](docs/dashboard.md)
 
+The Phase 08 review covers API admission, worker recovery, dependencies, credentials, and the automated Python, JavaScript and Soroban checks. [Security validation and CI evidence](docs/security-validation.md)
+
 ## Roadmap
 
 The [roadmap](docs/roadmap.md) covers foundation, contracts, Caatinga integration, weather backend, AI, blockchain automation, upgrade resilience, dashboard, validation and delivery. See [progress](docs/progress.md) for recorded results and [Caatinga friction log](docs/caatinga-friction-log.md) for tool observations.

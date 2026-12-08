@@ -41,6 +41,8 @@ Use `http://127.0.0.1:8000/dashboard` for the operational dashboard, `/docs` for
 | `GET /api/v1/blockchain/automation/{job_id}/history` | Paginated operation events in audit order |
 | `GET /api/v1/blockchain/benefits/{beneficiary_id}?week_start=YYYY-MM-DD` | Testnet benefit lookup for a locally enrolled synthetic beneficiary |
 
+Protected POSTs accept a single local token header. Analysis, explanation and automation require JSON within 512 bytes. The server checks the token before it reads the body. Oversized requests return 413, slow bodies return 408, and saturated POST or RPC-read pools return 429 with `Retry-After`. Local reads such as decision history have a separate path. [Security validation](security-validation.md)
+
 History accepts `limit` (1–100, default 20) and `offset` (0–10,000, default 0). Records are ordered by their most recent assessment attempt. The next offset is returned when there are more items. Responses include `X-Request-ID`. API validation returns `422`, unknown local records return `404`, and infrastructure errors return `503` with a stable error code. A processed analysis attempt returns its recorded `Pending`, `Blocked`, `Eligible`, or `Ineligible` state. An unavailable provider produces `Blocked`, with the sanitized cause in `reasons`.
 
 ## Regions, data and canonical weeks
