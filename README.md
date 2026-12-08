@@ -1,55 +1,53 @@
 # Sertão Oracle AI
 
-AI-powered climate risk monitoring and automated drought protection prototype for smallholder farmers, built with Stellar, Soroban and Caatinga.
+Sertão Oracle AI evaluates regional drought risk in Brazil's semi-arid Northeast and makes every simulated benefit decision traceable back to its weather evidence and policy.
 
-**Team:** Mangue Bytes
+**Mangue Bytes · LATAM Caatinga Bounties · Backend, Automation & Agents**
 
-**Event:** LATAM Caatinga Bounties, Backend, Automation & Agents track
+Smallholder farmers rely on seasonal rain. When a dry spell affects a municipality, scattered data makes it difficult to verify when a protection rule would have triggered. The prototype collects historical rainfall and temperature, applies a deterministic weekly rule, and shows the evidence, explanation, and Testnet records in one bilingual dashboard.
 
-## Problem and proposed solution
+![Sertão Oracle AI operational dashboard showing verified Testnet status, monitored municipalities and climate decisions](docs/assets/dashboard/desktop.jpg)
 
-Smallholder farmers in Brazil's semi-arid Northeast depend on seasonal rainfall. Dry spells and heat can disrupt planting and harvests, while scattered weather information makes it hard to understand when a drought trigger was reached or verify a benefit decision.
+[Quick start](docs/quick-start.md) · [Evidence index](docs/evidence-index.md) · [Mobile screenshot](docs/assets/dashboard/mobile.jpg) · [Demo script](docs/demo-video-script.md) · [Submission status](docs/submission.md)
 
-The prototype will fetch precipitation and temperature data from Open-Meteo, calculate drought indicators, and use versioned rules to decide eligibility for a simulated benefit. Google Gemini will explain the indicators and the decision. An authorized backend worker will record indicators and automate simulated benefits on Stellar Testnet through Soroban contracts. A dashboard will show indicator freshness, decisions and transaction status.
+## How it works
 
-## Planned architecture
+```mermaid
+flowchart LR
+    W[Open-Meteo ERA5] --> A[FastAPI weather validation] --> P[Versioned drought policy] --> D[(SQLite evidence and decisions)]
+    D --> G[Gemini plan or local fallback]
+    G --> B[Dashboard and audit]
+    D --> Q[Authorized Stellar worker] --> S[Soroban on Stellar Testnet]
+    C[Caatinga deploy and upgrade] --> S
+    C --> V[Versioned deployment artifacts]
+    V --> A
+    V --> Q
+    S --> B
+    D --> B
+```
 
-| Layer | Technology and responsibility |
-| --- | --- |
-| Weather ingestion | Open-Meteo Historical Weather API and FastAPI for validation, normalization and aggregation |
-| Decision and audit | Deterministic weekly rules and SQLite for evidence, decisions, transaction jobs and reconciliation |
-| Explanations | Bilingual grounded explanations through a constrained Gemini plan, with a deterministic fallback |
-| On-chain automation | Python transaction worker and Soroban indicator and simulated benefit records on Stellar Testnet |
-| Deployment | Caatinga for deployment, versioned artifacts and an in-place contract upgrade |
-| Dashboard | Bilingual operational interface served by FastAPI at `/dashboard` |
+FastAPI and SQLite retain the original ERA5 response, evidence hashes and decision under a versioned policy. Gemini selects a validated presentation plan for Brazilian Portuguese or English. The approved explanation reads the recorded decision. A separate authorized worker uses the deterministic decision and verifies its evidence and live contract before signing. [Architecture](docs/architecture.md) · [Backend](docs/backend.md) · [AI agent](docs/ai-agent.md)
 
-The backend resolves its contract through Caatinga's versioned artifact and verifies that the live executable matches before using it. [Architecture](docs/architecture.md) · [Security](docs/security.md)
+## Caatinga on Stellar Testnet
 
-## Status and limitations
+Caatinga deployed the Soroban climate contract and upgraded it from v1 to v2 at the original address. A new WASM hash and logical version 2 were confirmed with the original operator roles, the Petrolina indicator and its simulated benefit of 200 accounting units preserved. The runtime compares the Caatinga artifact with the live instance. During `artifact_stale`, the dashboard keeps local climate history available and the worker pauses chain-dependent work. Durable transaction intent and receipt reconciliation prevent duplicate submission after an uncertain response. [Receipts, hashes and recovery evidence](docs/evidence-index.md) · [Upgrade](docs/contract-upgrade.md) · [Automation](docs/blockchain-automation.md)
 
-Phase 03 delivers a [local FastAPI backend](docs/backend.md) with historical ERA5 data, versioned drought eligibility and SQLite audit records. Phase 04 adds a [bilingual explanation agent](docs/ai-agent.md) with verified Gemini generation and a local fallback. Phase 05 adds a [Testnet worker](docs/blockchain-automation.md) for climate indicators and synthetic benefit records. Phase 06 completed the [in-place v1 to v2 upgrade](docs/contract-upgrade.md), preserving the contract address, operator roles and prior records. [Original deployment](docs/caatinga-deployment.md) · [Public upgrade evidence](deployments/testnet-climate-v2.json)
+## Run the dashboard
 
-The Testnet contract records simulated benefits as accounting entries with no monetary value. The prototype offers no insurance coverage or agricultural advice. Gridded weather products can miss farm-level conditions, and AI explanations can contain errors. The API exposes the evidence and policy version behind each decision.
+Use PowerShell with Git and Python 3.14. This starts a loopback dashboard with an ignored SQLite database and unsigned Testnet reads.
 
-Run the local API and open `http://127.0.0.1:8000/dashboard` for climate, explanations, blockchain operations, audit, upgrade evidence and system checks. [Dashboard setup and validation](docs/dashboard.md)
+```powershell
+git clone https://github.com/allan141/sertao-oracle-ai.git
+Set-Location sertao-oracle-ai
+py -3.14 -m venv .venv
+./.venv/Scripts/python.exe -m pip install --only-binary=:all: -r backend/requirements.lock
+./.venv/Scripts/python.exe -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
+```
 
-The Phase 08 review covers API admission, worker recovery, dependencies, credentials, and the automated Python, JavaScript and Soroban checks. [Security validation and CI evidence](docs/security-validation.md)
+Open `http://127.0.0.1:8000/dashboard`. Follow the guide to import a historical week, generate a bilingual explanation with the built-in fallback, or open a consistent copy of the original demonstration database. The guide covers process-local secrets, offline checks and the boundary around signed automation. [Quick start](docs/quick-start.md)
 
-## Roadmap
+## Verification and limitations
 
-The [roadmap](docs/roadmap.md) covers foundation, contracts, Caatinga integration, weather backend, AI, blockchain automation, upgrade resilience, dashboard, validation and delivery. See [progress](docs/progress.md) for recorded results and [Caatinga friction log](docs/caatinga-friction-log.md) for tool observations.
+GitHub Actions checks Python, JavaScript, the Rust contracts, both WASM versions, public deployment metadata and recognized secret formats. See the verification record for local results and the hosted run. [Evidence index](docs/evidence-index.md) · [Security validation](docs/security-validation.md) · [Caatinga friction log](docs/caatinga-friction-log.md)
 
-The planned layout introduces directories as their first files are needed.
-
-| Directory | Planned contents |
-| --- | --- |
-| `contracts/` | Soroban contracts and their Rust tests |
-| `backend/` | Ingestion, eligibility, explanations and transaction worker |
-| `frontend/` | Operational dashboard |
-| `deployments/` | Public deployment evidence and release notes. The Caatinga-generated artifact belongs at its configured path. |
-| `tests/` | Integration and end-to-end tests |
-| `scripts/` | Reproducible local and Testnet commands |
-| `docs/` | Architecture, milestones, security and evidence |
-| `.github/workflows/` | Automated checks when executable components land |
-
-Original project code is licensed under the [MIT License](LICENSE).
+The contract stores fictional accounting entries on Testnet. The prototype provides no monetary payout, insurance coverage or farm-level assessment. Regional ERA5 grids can miss local conditions. AI explanations are informational. [Safety and limitations](docs/security.md) · [MIT License](LICENSE)

@@ -1,4 +1,6 @@
-# Planned architecture
+# Architecture
+
+The weather ingestion path, bounded explanation agent and signer-backed worker share an auditable decision record. Only the worker connects deterministic authorization to a signed Testnet write. [System diagram](../README.md#how-it-works)
 
 ## Weather and eligibility
 
