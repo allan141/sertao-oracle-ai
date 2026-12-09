@@ -1,73 +1,33 @@
-# Demonstration narration
+# Official demo v2 narration
 
-Target runtime is 2:50. The English track is the recording script. The Portuguese text is a companion translation.
+The 2:50 video uses the English narration below. Its saved AI Insights explanation is the deterministic fallback. English captions are burned into the picture and available as a separate SRT. [Official video](https://drive.google.com/file/d/1HrWunVgrtA6wkH-XOf-iC0Lrp4zf8Mom/view?usp=sharing) · [Captions](demo-captions.en.srt) · [Shot list](demo-shot-list.md)
 
-## 00:00–00:20 · The problem
+The original bilingual script remains in the first-cut history. [First-cut script](https://github.com/allan141/sertao-oracle-ai/blob/403222faccf42e5d5e059df64477e6d555d92b13/docs/demo-video-script.md)
 
-**English**
+## 00:00–00:18 · Opening
 
-In Brazil's semi-arid Northeast, farmers rely on seasonal rain. When a dry spell hits, the weather evidence and the decision behind a benefit can be hard to trace. Mangue Bytes built Sertão Oracle AI to make that process transparent.
+In Brazil's semi-arid Northeast, smallholder farmers rely on seasonal rain. When drought hits, it can be hard to verify how a benefit decision was made. We’re Mangue Bytes, and this is Sertão Oracle AI.
 
-**Português**
+## 00:18–00:43 · Climate
 
-No semiárido nordestino, agricultores dependem das chuvas sazonais. Quando a estiagem chega, pode ser difícil rastrear os dados climáticos e a decisão por trás de um benefício. A Mangue Bytes criou o Sertão Oracle AI para tornar esse processo transparente.
+The dashboard monitors Petrolina, Salgueiro, and Juazeiro using Open-Meteo ERA5. Select Petrolina to inspect a real historical assessment. The record shows zero millimeters of rain, seven dry days, and the weekly maximum temperature. Policy version one classifies the risk as severe and the decision as eligible.
 
-## 00:20–00:45 · Weather and eligibility
+## 00:43–01:08 · AI Insights
 
-**English**
+AI Insights explains what the policy already decided. This English explanation is the saved deterministic fallback. It shows the climate factors, the eligibility rationale, and the original evidence reference. Gemini can select a structured explanation plan when available. The separate worker handles authorization. The model cannot set amounts or sign transactions.
 
-This dashboard monitors Petrolina, Salgueiro, and Juazeiro using historical Open-Meteo ERA5 data. FastAPI validates each day in the UTC week. A versioned policy calculates drought risk and eligibility. For this Petrolina week, the archive shows zero millimeters of rain and seven dry days. The decision stores the policy version and a reference to the original evidence.
+## 01:08–01:35 · Blockchain Operations
 
-**Português**
+Weather evidence feeds the deterministic policy, then the authorized worker records the result on Soroban. The original Petrolina indicator and benefit are visible here. The synthetic beneficiary received two hundred fictional accounting units. The audit trail links to the confirmed Stellar Testnet receipt, showing the transaction hash and ledger.
 
-O painel monitora Petrolina, Salgueiro e Juazeiro com dados históricos ERA5 do Open-Meteo. O FastAPI valida cada dia da semana em UTC. Uma política versionada calcula o risco de seca e a elegibilidade. Nessa semana em Petrolina, o arquivo registra zero milímetro de chuva e sete dias secos. A decisão preserva a versão da política e a referência à evidência original.
+## 01:35–02:10 · Caatinga upgrade
 
-## 00:45–01:10 · Bilingual explanations
+Caatinga deployed version one and later upgraded the same instance in place. These are the versioned configuration, the generated registry, and the two deployment records. The contract address stayed the same. The WASM hash changed. The original climate and benefits operators kept their roles. Petrolina’s indicator and benefit remained readable. Horizon confirms the historical administrator transaction on Stellar Testnet.
 
-**English**
+## 02:10–02:35 · Recovery and CI
 
-The explanation tab reads that saved decision. With Gemini configured, the model chooses a structured presentation plan, and the backend validates it against the stored facts. This recording shows the deterministic fallback, identified on screen. Both paths can explain the same decision in Portuguese or English. Transaction authorization stays with the deterministic rules and the separate worker.
+An isolated version one artifact triggers a stale warning. Local decisions stay visible. Restore version two, and the same backend recovers with its history intact. Bounded retries, durable intent, reconciliation, and scoped keys support idempotency. All one hundred sixty-four automated tests passed across the three GitHub Actions jobs.
 
-**Português**
+## 02:35–02:50 · Closing
 
-A aba de explicações lê a decisão salva. Com o Gemini configurado, o modelo escolhe um plano estruturado de apresentação, e o backend confere o plano com os fatos persistidos. Esta gravação mostra o fallback determinístico, identificado na tela. Os dois caminhos explicam a mesma decisão em português ou inglês. A autorização de transações segue as regras determinísticas e passa pelo worker separado.
-
-## 01:10–01:40 · Stellar automation
-
-**English**
-
-The operations view shows the original Stellar Testnet records. The authorized worker verified the weather evidence and recorded the indicator through Soroban. A separate operator recorded the demonstration benefit for a synthetic beneficiary. The amount is two hundred fictional accounting units. The public receipts connect each operation to the contract. A durable job and an on-chain uniqueness rule protect the same beneficiary and period against duplicate benefits.
-
-**Português**
-
-A tela de operações mostra os registros originais da Stellar Testnet. O worker autorizado verificou a evidência climática e gravou o indicador pelo Soroban. Outro operador registrou o benefício demonstrativo de um beneficiário sintético. O valor representa duzentas unidades contábeis fictícias. Os recibos públicos vinculam as operações ao contrato. Um job durável e uma regra de unicidade no contrato protegem o mesmo beneficiário e período contra duplicações.
-
-## 01:40–02:15 · Caatinga upgrade
-
-**English**
-
-This is the verified record of an upgrade already completed. Caatinga deployed version one, then upgraded the same Soroban instance to version two. The contract address and roles stayed the same. The executable now has a different WASM hash. Public receipts show the code upload and the administrator's upgrade transaction. The recorded Petrolina indicator and the original benefit were readable after the upgrade, and both still match the published evidence.
-
-**Português**
-
-Este é o registro verificado de um upgrade já concluído. A Caatinga fez o deploy da versão um e depois atualizou a mesma instância Soroban para a versão dois. O endereço do contrato e as funções dos operadores foram preservados. O executável passou a ter outro hash WASM. Os recibos públicos mostram o upload do código e a transação de upgrade do administrador. O indicador e o benefício original de Petrolina continuaram acessíveis e correspondem às evidências publicadas.
-
-## 02:15–02:35 · Recovery
-
-**English**
-
-Here, a local copy of the old artifact triggers the stale warning. Climate history remains visible. Restoring the current file lets the same backend recover. The worker reconciles uncertain transactions by hash before resubmitting. GitHub Actions checks the backend, dashboard, and Soroban upgrade compatibility.
-
-**Português**
-
-Aqui, uma cópia local do artefato antigo dispara o aviso de desatualização. O histórico climático permanece visível. Ao restaurar o arquivo atual, o mesmo backend se recupera. O worker reconcilia transações incertas pelo hash antes de reenviar. O GitHub Actions verifica o backend, o dashboard e a compatibilidade do upgrade Soroban.
-
-## 02:35–02:50 · Close
-
-**English**
-
-The public repository includes the quick start, the Testnet receipts, and the Caatinga friction log. From the weather snapshot to the simulated benefit, anyone can follow the evidence. We are Mangue Bytes.
-
-**Português**
-
-O repositório público contém o guia de execução, os recibos da Testnet e o registro de dificuldades com a Caatinga. Da evidência climática ao benefício simulado, qualquer pessoa pode acompanhar o percurso. Somos a Mangue Bytes.
+Sertão Oracle AI connects a climate decision to verifiable evidence. Built with Stellar, Soroban, and Caatinga. Follow the evidence from rainfall to receipt.

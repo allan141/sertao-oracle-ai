@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="380" viewBox="0 0 1280 380" role="img" aria-labelledby="title description">
+  <title id="title">Sertão Oracle AI</title>
+  <desc id="description">Climate Intelligence. Transparent Decisions. Auditable Automation. Mangue Bytes, LATAM Caatinga Bounties 2026.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" x2="1" y1="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#07272a"/><stop offset="1" stop-color="#0b151e"/>
+    </linearGradient>
+    <linearGradient id="terrain" x2="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#254542"/><stop offset="1" stop-color="#0d252a"/>
+    </linearGradient>
+    <radialGradient id="horizon" cx="78%" cy="42%" r="56%">
+      <stop stop-color="#436a58" stop-opacity=".62"/><stop offset="1" stop-color="#132429" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="bounds"><rect width="1280" height="380" rx="26"/></clipPath>
+  </defs>
+  <g clip-path="url(#bounds)">
+    <rect width="1280" height="380" fill="url(#background)"/>
+    <rect x="550" width="730" height="380" fill="url(#horizon)"/>
+    <circle cx="1069" cy="124" r="49" fill="#d3bb8a" fill-opacity=".66"/>
+    <path d="M691 280 781 242 845 235 891 206 932 211 992 177 1022 182 1061 164 1105 172 1136 151 1170 165 1208 144 1280 157V380H691Z" fill="url(#terrain)"/>
+    <path d="M622 333 724 298 794 300 864 270 923 267 1004 235 1073 243 1160 214 1211 224 1280 198V380H622Z" fill="#153236"/>
+    <path d="M618 382 724 334 809 339 865 317 920 321 990 297 1062 305 1130 288 1191 293 1280 260V384Z" fill="#0c2028"/>
+    <g fill="none" stroke="#97c5a7" stroke-width="1.2" opacity=".26">
+      <path d="M710 296c80-56 118-28 165-61 50-34 73-14 129-50 49-30 68 15 116-12 48-28 91-32 160-22"/>
+      <path d="M722 311c78-53 119-30 165-62 48-33 75-12 127-45 51-33 72 11 118-17 45-27 86-28 148-19"/>
+      <path d="M736 325c75-49 112-25 162-58 50-33 75-14 127-48 53-35 73 12 123-16 44-24 81-24 132-17"/>
+    </g>
+    <g fill="none" stroke="#66d6ac" stroke-width="1.6" opacity=".75">
+      <path d="M810 284 899 224 979 248 1092 199 1195 216"/>
+      <circle cx="810" cy="284" r="4" fill="#d8f9e9"/><circle cx="899" cy="224" r="5" fill="#d8f9e9"/>
+      <circle cx="979" cy="248" r="4" fill="#d8f9e9"/><circle cx="1092" cy="199" r="5" fill="#d8f9e9"/>
+      <circle cx="1195" cy="216" r="4" fill="#d8f9e9"/>
+    </g>
+    <path d="M66 96h46" stroke="#75e5b9" stroke-width="4" stroke-linecap="round"/>
+    <g font-family="Segoe UI, DejaVu Sans, sans-serif">
+      <text x="66" y="69" font-weight="700" font-size="20" letter-spacing="3.6" fill="#9aeace">MANGUE BYTES</text>
+      <text x="63" y="182" font-weight="750" font-size="78" letter-spacing="-2.7" fill="#f5fbf9">SERTÃO ORACLE AI</text>
+      <text x="67" y="231" font-weight="550" font-size="29" fill="#d9eee8">Climate Intelligence. Transparent Decisions.</text>
+      <text x="67" y="270" font-weight="550" font-size="29" fill="#d9eee8">Auditable Automation.</text>
+      <text x="67" y="333" font-weight="650" font-size="20" letter-spacing="2.4" fill="#9aeace">LATAM CAATINGA BOUNTIES 2026</text>
+    </g>
+  </g>
+  <rect x=".5" y=".5" width="1279" height="379" rx="25.5" fill="none" stroke="#548579" stroke-opacity=".55"/>
+</svg>

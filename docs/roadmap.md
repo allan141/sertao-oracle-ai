@@ -11,7 +11,7 @@
 | 06 · Resilience and upgrade | Demonstrate operation through a real contract update | [Compatible v2 WASM, in-place Caatinga upgrade and before/during/after evidence](contract-upgrade.md) | A confirmed Testnet transaction updates WASM on the same contract ID. Evidence includes both WASM hashes, preserved state, versioned artifact history and backend requests during and after the upgrade. | Phases 02, 03 and 05, Testnet upgrade admin |
 | 07 · Dashboard | Present climate and operation status | [Bilingual FastAPI dashboard for climate, explanations, transactions and audit](dashboard.md) | The dashboard reads the executable backend and renders loading, empty, stale and error states. Testnet simulation is visible throughout the demo. | Phases 03–06 API and status data |
 | 08 · Security and validation | Exercise the main failure and abuse cases | [Risk matrix, admission controls, dependency review, recovery evidence and CI](security-validation.md) | Evidence covers invalid input, unavailable providers, bad artifacts, RPC failure, duplicate submissions, restart, and network and signer protections. Verify the published CI run and review public files for secrets. | Phases 01–07 |
-| 09 · Documentation and delivery | Make the submission reproducible and reviewable | Public release, setup/run guide, evidence index, completed friction log and demo video | A fresh clone can reproduce the documented flow using Testnet and dedicated credentials. All submission evidence is accessible and the demo video runs at most three minutes. | Phases 00–08 |
+| 09 · Documentation and delivery | Make the submission reproducible and reviewable | Evaluator README and gallery, setup guide, evidence index, friction log, official v2 video, and [submission package](submission-package.md) | The evaluated flow is reproducible from a fresh clone. The official form, accepted video host and platform receipt are confirmed before closure. | Phases 00–08 and authorized GrantFox review |
 
 ## Hackathon submission checklist
 
@@ -23,8 +23,8 @@
 - [x] Provide an executable backend with reproducible setup, run and demo instructions. [Quick start](quick-start.md)
 - [x] Publish the complete prototype code in the public GitHub repository.
 - [x] Version permitted Caatinga configuration and generated deployment artifacts. See [configuration](../caatinga.config.ts) and [artifact](../caatinga.artifacts.json).
-- [x] Produce a demonstration video of at most three minutes. [Demo materials](demo-shot-list.md)
+- [x] Produce and share the 2:50 v2 demonstration video. [Official video](https://drive.google.com/file/d/1HrWunVgrtA6wkH-XOf-iC0Lrp4zf8Mom/view?usp=sharing) · [Demo materials](demo-shot-list.md)
 - [x] Maintain the Caatinga friction log with observed outcomes. [Friction log](caatinga-friction-log.md)
-- [ ] Verify the official form and its rules, publish a video URL and confirm submission. [Submission checklist](submission.md)
+- [ ] Verify the official form and its rules, including accepted video hosts, and record the submission confirmation. [Submission checklist](submission.md)
 
 Review this checklist against the final submission artifacts in Phase 09.

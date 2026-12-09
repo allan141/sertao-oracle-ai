@@ -82,7 +82,9 @@ The dashboard displayed the live v2 executable, the original benefit and the pub
 
 ![Overview in Chrome at 1440 by 1000](assets/dashboard/desktop.jpg)
 
-![Petrolina climate detail in Chrome at 390 by 844](assets/dashboard/mobile.jpg)
+The 2026-12-09 gallery shows the English interface in eight desktop and mobile views. The latest mobile capture uses a 414 CSS pixel viewport. [English gallery](../README.md#dashboard-preview)
+
+![English mobile Overview showing the monitored municipalities and verified Testnet status](assets/dashboard/mobile.jpg)
 
 ## Illustration
 

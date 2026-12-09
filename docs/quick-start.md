@@ -97,3 +97,5 @@ npm.cmd audit --ignore-scripts
 ```
 
 The checked-in workflow builds both locked Rust sources, runs Rustfmt and Clippy, and tests upgrade compatibility with both WASMs. The contract guide covers the Rust toolchain and local validation. [CI workflow](../.github/workflows/ci.yml) · [Contract tests](climate-contract.md)
+
+The official demonstration shows the saved fallback and the original Testnet receipts. Use the public evidence index to verify the historical records independently of any local SQLite copy. [Official video](https://drive.google.com/file/d/1HrWunVgrtA6wkH-XOf-iC0Lrp4zf8Mom/view?usp=sharing) · [Evidence index](evidence-index.md)
